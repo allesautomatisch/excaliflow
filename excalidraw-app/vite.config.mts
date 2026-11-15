@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
       // don't auto-open a browser in headless/server environments
       open: false,
       proxy: {
-        "^/[a-z0-9]+(?:-[a-z0-9]+)*\\.(png|svg)$": {
+        "^/[a-z0-9]+(?:-[a-z0-9]+)*\\.(png|svg|md)$": {
           target: envVars.VITE_APP_FLOW_BACKEND_ORIGIN,
           changeOrigin: true,
           rewrite: (url) => `/api/v2/flow-images${url}`,
@@ -189,7 +189,7 @@ export default defineConfig(({ mode }) => {
             /^\/exports\//,
             /^\/api\//,
             /^\/flow-auth\//,
-            /^\/[a-z0-9]+(?:-[a-z0-9]+)*\.(png|svg)$/,
+            /^\/[a-z0-9]+(?:-[a-z0-9]+)*\.(png|svg|md)$/,
             /^\/flow-render\.html$/,
           ],
           // don't precache fonts, locales and separate chunks

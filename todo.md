@@ -166,7 +166,6 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 - [x] Inline shared linear runs of at most three steps at each reference while preserving decision boundaries, labels and loops
 - [x] Generate both `_v4.md` sample exports with the current algorithm
 
-
 ## Private editor access
 
 - [x] Connect the main Laravel login to a separate Flow session.
@@ -183,3 +182,5 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 - [x] Preserve export preferences and reuse existing rendering, fonts and encrypted assets.
 - [x] Add extension routing, PWA exclusions, cache lifecycle tests and local route verification.
 - [x] Activate Forge extension routing and install matching Chromium on the production backend; verify the production URLs without authentication and confirm cache reuse.
+
+- [x] Add public `/<slug>.md` with the clipboard Markdown exporter and shared PNG/SVG cache invalidation, hosting routes and PWA exclusions.

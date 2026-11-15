@@ -1,4 +1,7 @@
-import { isInitializedImageElement } from "@excalidraw/element";
+import {
+  exportProcessDiagramToMarkdown,
+  isInitializedImageElement,
+} from "@excalidraw/element";
 import {
   exportImageBlob,
   prepareElementsForExport,
@@ -21,7 +24,8 @@ export type ImageRenderInput = {
   payload: string;
   encryptionKey: string;
   files: Record<string, string>;
-  format: "png" | "svg";
+  format: "png" | "svg" | "md";
+  name?: string;
 };
 
 const decodeBase64 = (value: string) =>
@@ -35,6 +39,13 @@ export async function renderFlowImage(
     input.encryptionKey,
   );
   const elements = restoreElements(scene.elements, null);
+  if (input.format === "md") {
+    const markdown = exportProcessDiagramToMarkdown({
+      elements,
+      processName: input.name || scene.appState?.name,
+    });
+    return encodeBlob(new Blob([markdown], { type: "text/markdown" }));
+  }
   const state = {
     ...restoreAppState(scene.appState, null),
     width: 0,
@@ -80,14 +91,17 @@ export async function renderFlowImage(
       exportingFrame,
     },
   );
-  return new Promise((resolve, reject) => {
+  return encodeBlob(blob);
+}
+
+const encodeBlob = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () =>
       reject(new Error("Could not encode the rendered image"));
     reader.onload = () => resolve((reader.result as string).split(",")[1]);
     reader.readAsDataURL(blob);
   });
-}
 
 declare global {
   interface Window {

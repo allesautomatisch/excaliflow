@@ -85,6 +85,10 @@
       "destination": "https://allesautomatisch.com/api/v2/flow-images/:slug.png"
     },
     {
+      "source": "/:slug.md",
+      "destination": "https://allesautomatisch.com/api/v2/flow-images/:slug.md"
+    },
+    {
       "source": "/:slug.svg",
       "destination": "https://allesautomatisch.com/api/v2/flow-images/:slug.svg"
     }

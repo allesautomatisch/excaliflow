@@ -211,14 +211,12 @@
 - Optional: BPD shape quick-swap in properties panel (rect ⇄ capsule ⇄ parallelogram).
 - Optional: Default grid on for BPD mode (helps alignment without changing snapping logic).
 
-
 ## Public export extension (milestone 11)
 
 - `export_as` supports local save, clipboard and `server`; server batches accept `formats` and share one generated UUID/date/name stem.
 - Laravel `POST /api/v2/exports` stores validated PNG/SVG/Excalidraw/Markdown batches; public `GET /exports/{fileName}` retrieves the same bytes. Filesystem storage is persistent and configurable; no schema migration.
 - The image dialog exposes server publication, multiple format selection, editable export name and public links with copy support. Existing image renderers/metadata and Markdown/JSON serializers are reused.
 - Development proxies, Docker Nginx template and Vercel rewrites are wired. Frontend/backend and the Forge Flow host export routes were deployed on 2026-10-01; see the production acceptance below.
-
 
 ### Export acceptance, 01.10.2026
 
@@ -240,7 +238,6 @@
 - 64 focused frontend tests, 13 backend export tests (55 assertions), current TypeScript/build/lint checks and the local authenticated Playwright export-route smoke (2 tests) passed. One existing unused-variable lint warning remains. Public PNG/SVG/Excalidraw/Markdown URLs each returned HTTP 200 with the correct type and byte count; SVG rendered in native Browser after its service worker update. Native WebMCP and manual four-format publication both succeeded with shared UUIDs; all four individual copy icons are present.
 - Evidence: `experiments/exports-2026-10-01/production-export-result.json`, `production-url-checks.json`, `production-export-dialog.png`, `production-svg-preview.png`. Clipboard readback in the Codex browser remains unconfirmed. The local backend's `.env` broadcast driver was changed from unavailable `reverb` to `log` after dependency synchronization; the private previous environment is backed up in `/private/tmp/excaliflow-release-backup/` and no environment file was committed.
 
-
 ## Private editor access
 
 - Local dev server stability (2026-11-12): load the repository's `.eslintignore` explicitly in the Vite ESLint checker. Its working directory is `excalidraw-app`, so default ignore discovery included generated `build/assets` files and could crash the server when a concurrent build replaced them. Keep source linting enabled.
@@ -253,11 +250,12 @@
 
 - Production rollout on 2026-11-06: Forge forwards the Flow API and login handoff to Laravel and preserves the main-domain redirect. Verified the browser reaches the main-domain login, anonymous API access is denied on both hosts, and an existing SVG export downloads without signing in. The complete login and return to the original link passed locally with a test account. The production check with the owner's account remains open.
 
-## Stable flow image URLs
+## Stable flow export URLs
 
-- Serve public `/<slug>.png` and `/<slug>.svg` through Laravel, rendering only on a private disk-cache miss with the existing browser image exporter and encrypted drawing/assets.
+- Serve public `/<slug>.png`, `/<slug>.svg` and `/<slug>.md` through Laravel, rendering only on a private disk-cache miss with the existing browser image exporter and encrypted drawing/assets.
+- Markdown uses the same `exportProcessDiagramToMarkdown` function as “Als Markdown kopieren”, with the saved drawing name, UTF-8 text and no HTML wrapper. It shares the image cache, lock and completion endpoint; attached image files are unnecessary for Markdown.
 - Save image export preferences with the backend scene; export the entire saved flow. Older scenes use exporter defaults until saved again.
-- Invalidate both cached formats exclusively after the Save to Flow backend action finishes all uploads, with a payload revision check and the same lock used for rendering.
+- Invalidate all three cached formats exclusively after the Save to Flow backend action finishes all uploads, with a payload revision check and the same lock used for rendering.
 - Wire Vite/Docker/Vercel extension routing and PWA exclusions; preserve real static files. Forge needs the documented host locations and the backend needs matching Playwright Chromium installation.
 - Local acceptance: 19 focused frontend regressions, 39 backend tests (198 assertions), real PNG/SVG routes and actual save-modal completion smoke, affected-file lint and production build. Built renderer separately verified with embedded fonts. Full TypeScript passed before concurrent Markdown-test edits; final scoped checking excludes that unrelated test. Production activation completed in Forge on 2026-11-12; see production acceptance below.
 
@@ -267,3 +265,8 @@
 - Fixed renderer startup by installing Chromium build 1208 for the deployed Playwright 1.58.2; retained the existing build 1254. Forge now installs matching Chromium after npm ci and before activating future backend releases, with browser garbage collection disabled.
 - Verified both fullfillment-engine-example URLs in normal Chrome through `$browse`: HTTP 200, PNG/SVG MIME types, successful image decoding at 2020x1100, and a visually inspected PNG. Cookie-free requests with redirects disabled succeed; the private projects API still returns 401 without cookies.
 - Repeated requests returned identical bytes and left the server cache sizes and modification times unchanged. PNG: 186984 bytes; SVG: 83312 bytes. No production drawing was edited or resaved; save-triggered invalidation remains covered by the local save-modal and regression tests.
+
+### Markdown extension acceptance, 2026-11-15
+
+- 26 focused frontend tests and 9 backend cache tests (88 assertions) passed, along with app TypeScript, affected-file ESLint, Pint and the production build.
+- The T3 browser confirmed the local editor opens, the session returns 204 and the root `.md` URL returns 200 with UTF-8 Markdown and `no-store`. The expanded Playwright route smoke passed for PNG, SVG, Markdown, save-modal cache completion, regeneration, unknown flows and static favicon precedence.
