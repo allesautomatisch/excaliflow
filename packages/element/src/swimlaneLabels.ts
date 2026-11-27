@@ -139,7 +139,8 @@ export const syncSwimlaneLabels = (
   const existingLabels = Array.from(
     scene.getElementsMapIncludingDeleted().values(),
   ).filter(
-    (element) => !element.isDeleted && isSwimlaneLabelElement(element, swimlane.id),
+    (element) =>
+      !element.isDeleted && isSwimlaneLabelElement(element, swimlane.id),
   ) as ExcalidrawTextElement[];
 
   const labelsByLaneIndex = new Map<number, ExcalidrawTextElement>();

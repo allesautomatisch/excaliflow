@@ -368,7 +368,8 @@ export const getContainerCoords = (container: NonDeletedExcalidrawElement) => {
     offsetY = BOUND_TEXT_PADDING * 2;
   }
   if (container.type === "capsule") {
-    offsetY += (container.height - getCapsuleRenderableHeight(container.height)) / 2;
+    offsetY +=
+      (container.height - getCapsuleRenderableHeight(container.height)) / 2;
   }
   return {
     x: container.x + offsetX,

@@ -35,7 +35,8 @@ const getDrawingNameFromBlob = (
   fileHandle?: FileSystemHandle | null,
 ) => {
   const filename =
-    ("name" in blob && blob.name) || (fileHandle && "name" in fileHandle && fileHandle.name);
+    ("name" in blob && blob.name) ||
+    (fileHandle && "name" in fileHandle && fileHandle.name);
 
   if (!filename || typeof filename !== "string") {
     return null;

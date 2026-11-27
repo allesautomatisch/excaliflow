@@ -27,6 +27,8 @@ import { wrapText } from "./textWrapping";
 
 import { isLineElement } from "./typeChecks";
 
+import { DEFAULT_SWIMLANE_LINE_COUNT } from "./swimlane";
+
 import type {
   ExcalidrawElement,
   ExcalidrawImageElement,
@@ -50,7 +52,6 @@ import type {
   ExcalidrawElbowArrowElement,
   ExcalidrawLineElement,
 } from "./types";
-import { DEFAULT_SWIMLANE_LINE_COUNT } from "./swimlane";
 
 export type ElementConstructorOpts = MarkOptional<
   Omit<ExcalidrawGenericElement, "id" | "type" | "isDeleted" | "updated">,

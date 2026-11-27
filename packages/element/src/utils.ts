@@ -485,10 +485,7 @@ export function deconstructParallelogramElement(
   const corners = [
     pointFrom<GlobalPoint>(element.x + topLeftX, element.y + topLeftY),
     pointFrom<GlobalPoint>(element.x + topRightX, element.y + topRightY),
-    pointFrom<GlobalPoint>(
-      element.x + bottomRightX,
-      element.y + bottomRightY,
-    ),
+    pointFrom<GlobalPoint>(element.x + bottomRightX, element.y + bottomRightY),
     pointFrom<GlobalPoint>(element.x + bottomLeftX, element.y + bottomLeftY),
   ].map((corner) => {
     if (!offset) {

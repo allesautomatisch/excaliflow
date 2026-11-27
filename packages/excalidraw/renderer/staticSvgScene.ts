@@ -50,6 +50,8 @@ import type {
   NonDeletedExcalidrawElement,
 } from "@excalidraw/element/types";
 
+import { getNodeEffortLabel } from "../flowchartRoiLabel";
+
 import type { RenderableElementsMap, SVGRenderConfig } from "../scene/types";
 import type { AppState, BinaryFiles } from "../types";
 import type { Drawable } from "roughjs/bin/core";
@@ -254,46 +256,67 @@ const renderElementToSvg = (
     case "diamond":
     case "ellipse": {
       const shape = ShapeCache.generateElementShape(element, renderConfig);
-      const nodes = (Array.isArray(shape) ? shape : [shape]).map((drawable) => {
-        const node = roughSVGDrawWithPrecision(
-          rsvg,
-          drawable,
-          MAX_DECIMALS_FOR_SVG_EXPORT,
+      const nodes: SVGElement[] = (Array.isArray(shape) ? shape : [shape]).map(
+        (drawable) => {
+          const node = roughSVGDrawWithPrecision(
+            rsvg,
+            drawable,
+            MAX_DECIMALS_FOR_SVG_EXPORT,
+          );
+          if (opacity !== 1) {
+            node.setAttribute("stroke-opacity", `${opacity}`);
+            node.setAttribute("fill-opacity", `${opacity}`);
+          }
+          node.setAttribute("stroke-linecap", "round");
+          node.setAttribute(
+            "transform",
+            `translate(${offsetX || 0} ${
+              offsetY || 0
+            }) rotate(${degree} ${cx} ${cy})`,
+          );
+          return node;
+        },
+      );
+
+      if (isFlowchartNodeElement(element)) {
+        const icon = renderFlowchartNodeIcon(
+          element,
+          svgRoot,
+          offsetX,
+          offsetY,
+          degree,
+          cx,
+          cy,
+          opacity,
+          renderConfig,
         );
-        if (opacity !== 1) {
-          node.setAttribute("stroke-opacity", `${opacity}`);
-          node.setAttribute("fill-opacity", `${opacity}`);
+        if (icon) {
+          nodes.push(icon);
         }
-        node.setAttribute("stroke-linecap", "round");
-        node.setAttribute(
-          "transform",
-          `translate(${offsetX || 0} ${
-            offsetY || 0
-          }) rotate(${degree} ${cx} ${cy})`,
-        );
-        return node;
-      });
-
-      const icon = isFlowchartNodeElement(element)
-        ? renderFlowchartNodeIcon(
-            element,
-            svgRoot,
-            offsetX,
-            offsetY,
-            degree,
-            cx,
-            cy,
-            opacity,
-            renderConfig,
-          )
-        : null;
-
-      const nodesWithIcon = [...nodes, ...(icon ? [icon] : [])];
+        const label = getNodeEffortLabel(element);
+        if (label) {
+          const text = svgRoot.ownerDocument.createElementNS(SVG_NS, "text");
+          text.textContent = label.text;
+          text.setAttribute("transform", nodes[0].getAttribute("transform")!);
+          text.setAttribute("x", String(label.x));
+          text.setAttribute("y", String(label.y));
+          text.setAttribute("font-family", label.fontFamily);
+          text.setAttribute("font-size", String(label.fontSize));
+          text.setAttribute("opacity", String(opacity));
+          text.setAttribute(
+            "fill",
+            renderConfig.theme === THEME.DARK
+              ? applyDarkModeFilter(element.strokeColor)
+              : element.strokeColor,
+          );
+          nodes.push(text);
+        }
+      }
 
       const g = maybeWrapNodesInFrameClipPath(
         element,
         root,
-        nodesWithIcon,
+        nodes,
         renderConfig.frameRendering,
         elementsMap,
       );
@@ -301,7 +324,7 @@ const renderElementToSvg = (
       if (g) {
         addToRoot(g, element);
       } else {
-        nodesWithIcon.forEach((svgNode) => addToRoot(svgNode, element));
+        nodes.forEach((svgNode) => addToRoot(svgNode, element));
       }
       break;
     }

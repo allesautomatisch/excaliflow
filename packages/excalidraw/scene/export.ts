@@ -56,6 +56,9 @@ import { getDefaultAppState } from "../appState";
 import { base64ToString, decode, encode, stringToBase64 } from "../data/encode";
 import { serializeAsJSON } from "../data/json";
 
+import { getRoiCards, ROI_CARD_GAP, ROI_CARD_WIDTH } from "../flowchartRoi";
+import { renderRoiCardSvg, roiSvgHeight } from "../renderer/roiCardSvg";
+
 import { Fonts } from "../fonts";
 
 import { renderStaticScene } from "../renderer/staticScene";
@@ -333,10 +336,31 @@ export const exportToSvg = async (
     exportPadding = 0;
   }
 
-  const [minX, minY, width, height] = getCanvasSize(
+  const [sceneX, sceneY, sceneWidth, sceneHeight] = getCanvasSize(
     exportingFrame ? [exportingFrame] : getRootElements(elementsForRender),
     exportPadding,
   );
+  const cards = frameRendering.enabled
+    ? getRoiCards(exportingFrame ? [exportingFrame] : elements, elements).map(
+        (card) => ({
+          ...card,
+          x: card.frame.x + card.frame.width + ROI_CARD_GAP,
+          y: card.frame.y,
+        }),
+      )
+    : [];
+  let minX = sceneX;
+  let minY = sceneY;
+  let maxX = sceneX + sceneWidth - 2 * exportPadding;
+  let maxY = sceneY + sceneHeight - 2 * exportPadding;
+  for (const card of cards) {
+    minX = Math.min(minX, card.x);
+    minY = Math.min(minY, card.y);
+    maxX = Math.max(maxX, card.x + ROI_CARD_WIDTH);
+    maxY = Math.max(maxY, card.y + roiSvgHeight(card));
+  }
+  const width = maxX - minX + 2 * exportPadding;
+  const height = maxY - minY + 2 * exportPadding;
 
   const offsetX = -minX + exportPadding;
   const offsetY = -minY + exportPadding;
@@ -473,11 +497,27 @@ export const exportToSvg = async (
 
   const renderEmbeddables = opts?.renderEmbeddables ?? false;
 
+  // A frame-only export normally clips at the root viewport. Keep that crop
+  // for scene elements when extending the outer SVG to fit the docked card.
+  let sceneRoot = svgRoot;
+  if (exportingFrame && cards.length) {
+    sceneRoot = document.createElementNS(SVG_NS, "svg");
+    sceneRoot.setAttribute("x", String(sceneX + offsetX));
+    sceneRoot.setAttribute("y", String(sceneY + offsetY));
+    sceneRoot.setAttribute("width", String(sceneWidth));
+    sceneRoot.setAttribute("height", String(sceneHeight));
+    sceneRoot.setAttribute(
+      "viewBox",
+      `${sceneX + offsetX} ${sceneY + offsetY} ${sceneWidth} ${sceneHeight}`,
+    );
+    sceneRoot.setAttribute("overflow", "hidden");
+    svgRoot.appendChild(sceneRoot);
+  }
   renderSceneToSvg(
     elementsForRender,
     toBrandedType<RenderableElementsMap>(arrayToMap(elementsForRender)),
     rsvg,
-    svgRoot,
+    sceneRoot,
     files || {},
     {
       offsetX,
@@ -500,6 +540,17 @@ export const exportToSvg = async (
   );
 
   // ---------------------------------------------------------------------------
+
+  for (const card of cards) {
+    svgRoot.appendChild(
+      renderRoiCardSvg(
+        card,
+        card.x + offsetX,
+        card.y + offsetY,
+        exportWithDarkMode,
+      ),
+    );
+  }
 
   return svgRoot;
 };

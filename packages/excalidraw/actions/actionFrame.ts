@@ -8,7 +8,9 @@ import {
 } from "@excalidraw/element";
 import { getFrameChildren } from "@excalidraw/element";
 
-import { KEYS, updateActiveTool } from "@excalidraw/common";
+import { newElementWith } from "@excalidraw/element";
+
+import { getFeatureFlag, KEYS, updateActiveTool } from "@excalidraw/common";
 
 import { getElementsInGroup } from "@excalidraw/element";
 
@@ -36,6 +38,43 @@ const isSingleFrameSelected = (
     selectedElements.length === 1 && isFrameLikeElement(selectedElements[0])
   );
 };
+
+export const actionToggleFrameRoi = register({
+  name: "toggleFrameRoi",
+  label: (_, appState, app) =>
+    app.scene.getSelectedElements(appState)[0]?.customData?.roiEnabled === true
+      ? "roi.hide"
+      : "roi.show",
+  trackEvent: { category: "element" },
+  predicate: (_, appState, __, app) => {
+    const selected = app.scene.getSelectedElements(appState);
+    return (
+      getFeatureFlag("BPD_FEATURES") &&
+      selected.length === 1 &&
+      selected[0].type === "frame" &&
+      !selected[0].locked
+    );
+  },
+  perform: (elements, appState, _, app) => {
+    const [frame] = app.scene.getSelectedElements(appState);
+    if (frame?.type !== "frame" || frame.locked) {
+      return false;
+    }
+    return {
+      elements: elements.map((element) =>
+        element.id === frame.id
+          ? newElementWith(frame, {
+              customData: {
+                ...frame.customData,
+                roiEnabled: frame.customData?.roiEnabled !== true,
+              },
+            })
+          : element,
+      ),
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    };
+  },
+});
 
 export const actionSelectAllElementsInFrame = register({
   name: "selectAllElementsInFrame",

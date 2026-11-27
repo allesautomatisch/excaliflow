@@ -1,8 +1,4 @@
-import {
-  FRAME_STYLE,
-  THEME,
-  throttleRAF,
-} from "@excalidraw/common";
+import { FRAME_STYLE, THEME, throttleRAF } from "@excalidraw/common";
 import { isElementLink } from "@excalidraw/element";
 import { createPlaceholderEmbeddableLabel } from "@excalidraw/element";
 import { getBoundTextElement } from "@excalidraw/element";
@@ -32,6 +28,8 @@ import {
   ELEMENT_LINK_IMG,
   getLinkHandleFromCoords,
 } from "../components/hyperlink/helpers";
+
+import { getNodeEffortLabel } from "../flowchartRoiLabel";
 
 import { bootstrapCanvas, getNormalizedCanvasDimensions } from "./helpers";
 
@@ -72,11 +70,7 @@ const strokeGrid = (
   context.save();
 
   for (let x = offsetX; x < offsetX + width + gridSize * 2; x += gridSize) {
-    for (
-      let y = offsetY;
-      y < offsetY + height + gridSize * 2;
-      y += gridSize
-    ) {
+    for (let y = offsetY; y < offsetY + height + gridSize * 2; y += gridSize) {
       const dotX = Math.round(x * zoom.value) / zoom.value;
       const dotY = Math.round(y * zoom.value) / zoom.value;
       context.fillStyle = GridDotColor[theme];
@@ -191,12 +185,13 @@ const _renderStaticScene = ({
   visibleElements,
   scale,
   appState,
-  renderConfig,
+  renderConfig: config,
 }: StaticSceneRenderConfig) => {
   if (canvas === null) {
     return;
   }
 
+  const renderConfig = { ...config, getNodeCaption: getNodeEffortLabel };
   const { renderGrid = true, isExporting } = renderConfig;
 
   const [normalizedWidth, normalizedHeight] = getNormalizedCanvasDimensions(

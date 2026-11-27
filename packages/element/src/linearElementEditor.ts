@@ -322,8 +322,8 @@ export class LinearElementEditor {
         event[KEYS.CTRL_OR_CMD]
           ? null
           : isArrowElement(element)
-            ? app.getArrowGridSize()
-            : app.getEffectiveGridSize(),
+          ? app.getArrowGridSize()
+          : app.getEffectiveGridSize(),
         customLineAngle,
       );
       const target = pointFrom<LocalPoint>(
@@ -342,8 +342,8 @@ export class LinearElementEditor {
         event[KEYS.CTRL_OR_CMD]
           ? null
           : isArrowElement(element)
-            ? app.getArrowGridSize()
-            : app.getEffectiveGridSize(),
+          ? app.getArrowGridSize()
+          : app.getEffectiveGridSize(),
       );
       deltaX = newDraggingPointPosition[0] - point[0];
       deltaY = newDraggingPointPosition[1] - point[1];
@@ -508,8 +508,8 @@ export class LinearElementEditor {
         event[KEYS.CTRL_OR_CMD]
           ? null
           : isArrowElement(element)
-            ? app.getArrowGridSize()
-            : app.getEffectiveGridSize(),
+          ? app.getArrowGridSize()
+          : app.getEffectiveGridSize(),
         customLineAngle,
       );
       const target = pointFrom<LocalPoint>(
@@ -527,8 +527,8 @@ export class LinearElementEditor {
         event[KEYS.CTRL_OR_CMD]
           ? null
           : isArrowElement(element)
-            ? app.getArrowGridSize()
-            : app.getEffectiveGridSize(),
+          ? app.getArrowGridSize()
+          : app.getEffectiveGridSize(),
       );
       deltaX = newDraggingPointPosition[0] - draggingPoint[0];
       deltaY = newDraggingPointPosition[1] - draggingPoint[1];
@@ -1192,8 +1192,8 @@ export class LinearElementEditor {
         event[KEYS.CTRL_OR_CMD]
           ? null
           : isArrowElement(element)
-            ? app.getArrowGridSize()
-            : app.getEffectiveGridSize(),
+          ? app.getArrowGridSize()
+          : app.getEffectiveGridSize(),
       );
 
       newPoint = pointFrom(width + anchor[0], height + anchor[1]);
@@ -1206,10 +1206,10 @@ export class LinearElementEditor {
         event[KEYS.CTRL_OR_CMD]
           ? null
           : isArrowElement(element)
-            ? app.getArrowGridSize()
-            : isElbowArrow(element)
-              ? null
-              : app.getEffectiveGridSize(),
+          ? app.getArrowGridSize()
+          : isElbowArrow(element)
+          ? null
+          : app.getEffectiveGridSize(),
       );
     }
 
@@ -1693,8 +1693,8 @@ export class LinearElementEditor {
         ? isArrowElement(element)
           ? app.getArrowGridSize()
           : !isElbowArrow(element)
-            ? app.getEffectiveGridSize()
-            : null
+          ? app.getEffectiveGridSize()
+          : null
         : null,
     );
     const points = [

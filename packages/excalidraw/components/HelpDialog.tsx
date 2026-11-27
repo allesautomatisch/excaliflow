@@ -138,14 +138,8 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
               label={t("toolBar.line")}
               shortcuts={[KEYS.L, KEYS["8"]]}
             />
-            <Shortcut
-              label={t("toolBar.freedraw")}
-              shortcuts={[KEYS.P]}
-            />
-            <Shortcut
-              label={t("toolBar.text")}
-              shortcuts={[KEYS.T]}
-            />
+            <Shortcut label={t("toolBar.freedraw")} shortcuts={[KEYS.P]} />
+            <Shortcut label={t("toolBar.text")} shortcuts={[KEYS.T]} />
             <Shortcut label={t("toolBar.image")} shortcuts={[KEYS["9"]]} />
             <Shortcut
               label={t("toolBar.eraser")}

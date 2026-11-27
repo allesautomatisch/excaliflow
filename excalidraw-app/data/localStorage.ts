@@ -55,37 +55,40 @@ export const importFromLocalStorage = () => {
   let savedElements = null;
   let savedState = null;
 
-  return withLocalStorage(() => {
-    savedElements = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_ELEMENTS);
-    savedState = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_APP_STATE);
+  return withLocalStorage(
+    () => {
+      savedElements = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_ELEMENTS);
+      savedState = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_APP_STATE);
 
-    let elements: ExcalidrawElement[] = [];
-    if (savedElements) {
-      try {
-        elements = JSON.parse(savedElements);
-      } catch (error: any) {
-        console.error(error);
-        // Do nothing because elements array is already empty
+      let elements: ExcalidrawElement[] = [];
+      if (savedElements) {
+        try {
+          elements = JSON.parse(savedElements);
+        } catch (error: any) {
+          console.error(error);
+          // Do nothing because elements array is already empty
+        }
       }
-    }
 
-    let appState = null;
-    if (savedState) {
-      try {
-        appState = {
-          ...getDefaultAppState(),
-          ...clearAppStateForLocalStorage(
-            JSON.parse(savedState) as Partial<AppState>,
-          ),
-        };
-      } catch (error: any) {
-        console.error(error);
-        // Do nothing because appState is already null
+      let appState = null;
+      if (savedState) {
+        try {
+          appState = {
+            ...getDefaultAppState(),
+            ...clearAppStateForLocalStorage(
+              JSON.parse(savedState) as Partial<AppState>,
+            ),
+          };
+        } catch (error: any) {
+          console.error(error);
+          // Do nothing because appState is already null
+        }
       }
-    }
 
-    return { elements, appState };
-  }, { elements: [], appState: null });
+      return { elements, appState };
+    },
+    { elements: [], appState: null },
+  );
 };
 
 export const getElementsStorageSize = () => {
@@ -116,8 +119,7 @@ export const getTotalStorageSize = () => {
 
 export const getLegacyLibraryFromLocalStorage = () =>
   withLocalStorage(
-    () =>
-      localStorage.getItem(STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY),
+    () => localStorage.getItem(STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY),
     null,
   );
 
@@ -125,11 +127,8 @@ export const clearLegacyLibraryFromLocalStorage = () => {
   if (!IS_LOCAL_STORAGE_ENABLED) {
     return;
   }
-  withLocalStorage(
-    () => {
-      localStorage.removeItem(STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY);
-      return null;
-    },
-    null,
-  );
+  withLocalStorage(() => {
+    localStorage.removeItem(STORAGE_KEYS.__LEGACY_LOCAL_STORAGE_LIBRARY);
+    return null;
+  }, null);
 };

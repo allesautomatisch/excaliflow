@@ -8,7 +8,9 @@ export const actionToggleGridSize = register({
   name: "toggleGridSize",
   icon: gridIcon,
   label: (_elements, appState) => {
-    return appState.gridSize === 120 ? "labels.gridSize120" : "labels.gridSize20";
+    return appState.gridSize === 120
+      ? "labels.gridSize120"
+      : "labels.gridSize20";
   },
   viewMode: true,
   trackEvent: {

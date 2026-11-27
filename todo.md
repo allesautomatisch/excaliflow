@@ -2,6 +2,15 @@
 
 Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes here. This file is for quick reference and task tracking.
 
+## ROI frames
+
+- [x] Include visible ROI charts in SVG exports and saved SVG views, including frame-only exports.
+- [x] Show saved effort in the lower-left corner of flowchart nodes.
+- [x] Add a frame context-menu switch, live node count, and 12-month cost chart.
+- [x] Add per-node effort and frame assumptions, and verify drag-in/out, undo, and a drawing file round trip in the editor.
+- [x] Align the ROI axis labels with the legend and size their column to the amounts displayed.
+- [x] Support nullable per-node savings and negative time savings on frames and nodes. Verify visibility and ROI values after a named Flow backend save and reload.
+
 ## Milestone 1 (stabilize defaults + create flow)
 
 - [x] Learn plan and read source code to understand where to implement changes.
@@ -137,6 +146,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 ## Ops
 
 - [x] Make the Vite lint checker use repository ignore rules so changing build output cannot crash the local server.
+- [x] Clear ESLint warnings across the repository and verify the strict lint check.
 
 - [x] Add a feature flag (`VITE_APP_ENABLE_LOCAL_STORAGE`) to allow enabling/disabling scene localStorage persistence, and default persistence off.
 - [ ] Keep Vite + Basic-auth proxy running; auto-restart if killed

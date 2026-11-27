@@ -89,6 +89,8 @@ import {
   strokeRectWithRotation_simple,
 } from "./helpers";
 
+import { updateFlowModeSimulation } from "./flowMode";
+
 import type { AppClassProperties, InteractiveCanvasAppState } from "../types";
 
 import type {
@@ -96,7 +98,6 @@ import type {
   InteractiveSceneRenderConfig,
   RenderableElementsMap,
 } from "../scene/types";
-import { updateFlowModeSimulation } from "./flowMode";
 
 const renderElbowArrowMidPointHighlight = (
   context: CanvasRenderingContext2D,
@@ -1648,16 +1649,8 @@ const _renderInteractiveScene = ({
         renderSelectionBorder(context, appState, selection),
       );
 
-      if (
-        appState.selectionMetricsEnabled &&
-        !appState.zenModeEnabled
-      ) {
-        renderSelectionInfo(
-          context,
-          appState,
-          selectionBounds,
-          selectionColor,
-        );
+      if (appState.selectionMetricsEnabled && !appState.zenModeEnabled) {
+        renderSelectionInfo(context, appState, selectionBounds, selectionColor);
       }
     }
     // Paint resize transformHandles

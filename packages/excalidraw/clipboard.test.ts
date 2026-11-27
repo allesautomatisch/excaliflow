@@ -1,3 +1,5 @@
+import { MIME_TYPES } from "@excalidraw/common";
+
 import {
   createPasteEvent,
   parseClipboard,
@@ -5,7 +7,6 @@ import {
   serializeAsClipboardJSON,
 } from "./clipboard";
 import { API } from "./tests/helpers/api";
-import { MIME_TYPES } from "@excalidraw/common";
 
 describe("parseClipboard()", () => {
   it("should parse JSON as plaintext if not excalidraw-api/clipboard data", async () => {

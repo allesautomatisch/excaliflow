@@ -348,9 +348,11 @@ import { actionToggleHandTool, zoomToFit } from "../actions/actionCanvas";
 import { actionPaste } from "../actions/actionClipboard";
 import { actionCopyElementLink } from "../actions/actionElementLink";
 import { actionUnlockAllElements } from "../actions/actionElementLock";
+
 import {
   actionRemoveAllElementsFromFrame,
   actionSelectAllElementsInFrame,
+  actionToggleFrameRoi,
   actionWrapSelectionInFrame,
 } from "../actions/actionFrame";
 import { createRedoAction, createUndoAction } from "../actions/actionHistory";
@@ -450,6 +452,8 @@ import { EraserTrail } from "../eraser";
 
 import { getShortcutKey } from "../shortcut";
 
+import { FrameRoiCards, NodeEffortEditor } from "./FrameRoi";
+
 import ConvertElementTypePopup, {
   getConversionTypeFromElements,
   convertElementTypePopupAtom,
@@ -491,6 +495,8 @@ import { ToolButton } from "./ToolButton";
 import { findShapeByKey } from "./shapes";
 
 import UnlockPopup from "./UnlockPopup";
+
+import type { NodeEffort, RoiSettings } from "../flowchartRoi";
 
 import type { ExcalidrawLibraryIds } from "../data/types";
 
@@ -1846,6 +1852,21 @@ class App extends React.Component<AppProps, AppState> {
     this.setState({ editingFrame: null });
   };
 
+  private updateRoiData = (
+    element: ExcalidrawElement,
+    key: "roiEffort" | "roiSettings" | "roiTimeSaving",
+    value: NodeEffort | RoiSettings | number | null,
+  ) => {
+    const current = this.scene.getNonDeletedElement(element.id);
+    if (!current || current.locked || this.state.viewModeEnabled) {
+      return;
+    }
+    this.mutateElement(current, {
+      customData: { ...current.customData, [key]: value },
+    });
+    this.store.scheduleCapture();
+  };
+
   private renderFrameNames = () => {
     if (!this.state.frameRendering.enabled || !this.state.frameRendering.name) {
       if (this.state.editingFrame) {
@@ -2325,6 +2346,26 @@ class App extends React.Component<AppProps, AppState> {
                                           },
                                         )}
                                       </div>
+                                      {!selectedFlowchartNode.locked && (
+                                        <NodeEffortEditor
+                                          key={selectedFlowchartNode.id}
+                                          node={selectedFlowchartNode}
+                                          onTimeSavingChange={(value) =>
+                                            this.updateRoiData(
+                                              selectedFlowchartNode,
+                                              "roiTimeSaving",
+                                              value,
+                                            )
+                                          }
+                                          onChange={(value) =>
+                                            this.updateRoiData(
+                                              selectedFlowchartNode,
+                                              "roiEffort",
+                                              value,
+                                            )
+                                          }
+                                        />
+                                      )}
                                     </div>
                                   )}
                               </div>
@@ -2491,6 +2532,17 @@ class App extends React.Component<AppProps, AppState> {
                           />
                         )}
                         {this.renderFrameNames()}
+                        {getFeatureFlag("BPD_FEATURES") &&
+                          this.state.frameRendering.enabled && (
+                            <FrameRoiCards
+                              scene={this.scene}
+                              sceneNonce={sceneNonce}
+                              appState={this.state}
+                              onChange={(frame, value) =>
+                                this.updateRoiData(frame, "roiSettings", value)
+                              }
+                            />
+                          )}
                         {this.state.activeLockedId && (
                           <UnlockPopup
                             app={this}
@@ -13345,6 +13397,7 @@ class App extends React.Component<AppProps, AppState> {
       actionCopy,
       actionPaste,
       CONTEXT_MENU_SEPARATOR,
+      actionToggleFrameRoi,
       actionSelectAllElementsInFrame,
       actionRemoveAllElementsFromFrame,
       actionWrapSelectionInFrame,

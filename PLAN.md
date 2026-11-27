@@ -22,6 +22,16 @@
 - Add a contextual flowchart icon selector (`none` and `automatic`) to the popup, with icon values stored on node customData.
 - Deleting a shape also deletes all associated arrows.
 
+## ROI frames
+
+- SVG exports of a drawing or a selected ROI frame include the visible cost chart and expand to fit it. Saved SVG views use the same renderer.
+- Flowchart nodes display explicitly saved effort in their lower-left corner.
+- A regular frame can show a docked 12-month chart comparing cumulative process costs with and without automation. It counts the flowchart nodes assigned to the frame and updates when their membership or effort changes.
+- The node menu accepts minutes and additional fees per run, workday, or month. Nodes without an estimate use a labeled example of five minutes per run.
+- The frame stores the hourly rate, monthly runs and workdays, initial setup cost, and percentage of labor saved. Both scenarios include the full additional fees. The automated scenario starts with the setup cost at month zero.
+- Each node can override the frame’s time-saving percentage. An empty field inherits the frame value, zero keeps the original labor cost, and negative percentages increase labor cost. Percentages apply only to labor.
+- Named backend drawings retain ROI visibility per frame, frame assumptions, node effort, and individual time-saving overrides in the encrypted scene.
+
 ## Flow Backend Project Persistence
 
 - Drawings saved to the Laravel Flow backend can be assigned to an existing project or to no project (`null`).

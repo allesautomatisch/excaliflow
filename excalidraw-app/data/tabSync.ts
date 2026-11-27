@@ -1,7 +1,4 @@
-import {
-  IS_LOCAL_STORAGE_ENABLED,
-  STORAGE_KEYS,
-} from "../app_constants";
+import { IS_LOCAL_STORAGE_ENABLED, STORAGE_KEYS } from "../app_constants";
 
 // in-memory state (this tab's current state) versions. Currently just
 // timestamps of the last time the state was saved to browser storage.

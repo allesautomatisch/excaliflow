@@ -28,10 +28,7 @@ type FlowchartNodeIconOption = {
 
 const getAttribute = (svgAttributes: string, name: string) => {
   const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const regex = new RegExp(
-    `\\b${escapedName}\\s*=\\s*(\"|')(.*?)\\1`,
-    "i",
-  );
+  const regex = new RegExp(`\\b${escapedName}\\s*=\\s*("|')(.*?)\\1`, "i");
   const match = regex.exec(svgAttributes);
 
   return match?.[2] ?? null;
@@ -42,14 +39,8 @@ const getPathsFromSVG = (svg: string) => {
   const svgAttributes = svgMatch?.[1] ?? "";
   const defaultStroke = getAttribute(svgAttributes, "stroke");
   const defaultStrokeWidth = getAttribute(svgAttributes, "stroke-width");
-  const defaultStrokeLinecap = getAttribute(
-    svgAttributes,
-    "stroke-linecap",
-  );
-  const defaultStrokeLinejoin = getAttribute(
-    svgAttributes,
-    "stroke-linejoin",
-  );
+  const defaultStrokeLinecap = getAttribute(svgAttributes, "stroke-linecap");
+  const defaultStrokeLinejoin = getAttribute(svgAttributes, "stroke-linejoin");
   const defaultFill = getAttribute(svgAttributes, "fill");
   const defaultFillRule = getAttribute(svgAttributes, "fill-rule");
   const defaultClipRule = getAttribute(svgAttributes, "clip-rule");
@@ -69,13 +60,9 @@ const getPathsFromSVG = (svg: string) => {
       d,
       fill: getAttribute(attributes, "fill") ?? defaultFill ?? undefined,
       fillRule:
-        getAttribute(attributes, "fill-rule") ??
-        defaultFillRule ??
-        undefined,
+        getAttribute(attributes, "fill-rule") ?? defaultFillRule ?? undefined,
       clipRule:
-        getAttribute(attributes, "clip-rule") ??
-        defaultClipRule ??
-        undefined,
+        getAttribute(attributes, "clip-rule") ?? defaultClipRule ?? undefined,
       stroke: getAttribute(attributes, "stroke") ?? defaultStroke ?? undefined,
       strokeWidth:
         getAttribute(attributes, "stroke-width") ??
@@ -126,7 +113,7 @@ export const FLOWCHART_NODE_ICON_CUSTOM_DATA_KEY = "flowchartNodeIcon";
 
 export const DEFAULT_FLOWCHART_NODE_ICON_KEY: FlowchartNodeIconKey = "none";
 
-export const FLOWCHART_NODE_ICON_OPTIONS = [
+export const FLOWCHART_NODE_ICON_OPTIONS: readonly FlowchartNodeIconOption[] = [
   {
     key: "none",
     svg: "",
@@ -163,13 +150,15 @@ export const FLOWCHART_NODE_ICON_OPTIONS = [
     paths: sparklesIconPaths,
     svgPath: sparklesIconPaths.map((path) => path.d).join(" "),
   },
-] as const satisfies readonly FlowchartNodeIconOption[];
+];
 
 const flowchartNodeIconByKey = new Map(
   FLOWCHART_NODE_ICON_OPTIONS.map((icon) => [icon.key, icon]),
 );
 
-const isFlowchartNodeIconKey = (value: unknown): value is FlowchartNodeIconKey =>
+const isFlowchartNodeIconKey = (
+  value: unknown,
+): value is FlowchartNodeIconKey =>
   value === "none" ||
   value === "automatic" ||
   value === "mail" ||

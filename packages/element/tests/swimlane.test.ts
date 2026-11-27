@@ -17,7 +17,10 @@ import {
   normalizeSwimlaneLaneCount,
   normalizeSwimlaneLineCount,
 } from "../src/swimlane";
-import { isSwimlaneLabelElement, syncSwimlaneLabels } from "../src/swimlaneLabels";
+import {
+  isSwimlaneLabelElement,
+  syncSwimlaneLabels,
+} from "../src/swimlaneLabels";
 import { getTransformHandles } from "../src/transformHandles";
 
 describe("swimlane element", () => {
@@ -283,11 +286,11 @@ describe("swimlane element", () => {
       swimlane.angle,
       swimlane.angle,
     ]);
-    expect(labels.map((label) => Math.round(label.x + label.width / 2))).toEqual(
-      expectedCenters.map(([x]) => Math.round(x)),
-    );
-    expect(labels.map((label) => Math.round(label.y + label.height / 2))).toEqual(
-      expectedCenters.map(([, y]) => Math.round(y)),
-    );
+    expect(
+      labels.map((label) => Math.round(label.x + label.width / 2)),
+    ).toEqual(expectedCenters.map(([x]) => Math.round(x)));
+    expect(
+      labels.map((label) => Math.round(label.y + label.height / 2)),
+    ).toEqual(expectedCenters.map(([, y]) => Math.round(y)));
   });
 });

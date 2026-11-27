@@ -209,7 +209,7 @@ export const LoadDialog = ({
                         "LoadDialog__row--selected": isSelected,
                       })}
                       onClick={() => setSelectedDrawingId(drawing.id)}
-                      aria-selected={isSelected}
+                      aria-pressed={isSelected}
                     >
                       <span className="LoadDialog__rowName">
                         {drawing.name || t("labels.untitled")}

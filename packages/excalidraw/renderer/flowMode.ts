@@ -9,11 +9,10 @@ import {
   isFlowchartNodeElement,
 } from "@excalidraw/element";
 
+import type { NonDeletedSceneElementsMap } from "@excalidraw/element/types";
+
 import { fillCircle } from "./helpers";
 
-import type {
-  NonDeletedSceneElementsMap,
-} from "@excalidraw/element/types";
 import type { InteractiveCanvasAppState } from "../types";
 import type { FlowModeAnimationState } from "../scene/types";
 
@@ -151,7 +150,8 @@ const normalizePathProbabilities = (
   );
 
   if (totalWeight <= 0) {
-    const fallbackWeight = FLOW_PATH_PERCENTAGE_NORMALIZATION_TARGET / edges.length;
+    const fallbackWeight =
+      FLOW_PATH_PERCENTAGE_NORMALIZATION_TARGET / edges.length;
     return edges.map((edge) => ({
       targetNodeId: edge.targetNodeId,
       waypoints: edge.waypoints,
@@ -191,8 +191,14 @@ const getFlowTopology = (
     nodePositions.set(element.id, {
       x: center[0],
       y: center[1],
-      spawnRadiusX: Math.max(FLOW_MIN_SPAWN_RADIUS, Math.abs(element.width) / 2),
-      spawnRadiusY: Math.max(FLOW_MIN_SPAWN_RADIUS, Math.abs(element.height) / 2),
+      spawnRadiusX: Math.max(
+        FLOW_MIN_SPAWN_RADIUS,
+        Math.abs(element.width) / 2,
+      ),
+      spawnRadiusY: Math.max(
+        FLOW_MIN_SPAWN_RADIUS,
+        Math.abs(element.height) / 2,
+      ),
       targetRadius: Math.max(
         FLOW_MIN_SPAWN_RADIUS,
         Math.max(Math.abs(element.width), Math.abs(element.height)) / 2,
@@ -226,7 +232,10 @@ const getFlowTopology = (
       return;
     }
 
-    const points = LinearElementEditor.getPointsGlobalCoordinates(element, elementsMap);
+    const points = LinearElementEditor.getPointsGlobalCoordinates(
+      element,
+      elementsMap,
+    );
     const waypoints = points.length > 2 ? points.slice(1, -1) : [];
     const pendingEdges = pendingOutgoingByNodeId.get(sourceNodeId);
     if (!pendingEdges) {
@@ -260,9 +269,9 @@ const getFlowTopology = (
     topologyBits.push(
       ...resolvedEdges.map(
         (edge) =>
-          `${sourceNodeId}->${edge.targetNodeId}:${edge.pathChancePercent.toFixed(
-            4,
-          )}`,
+          `${sourceNodeId}->${
+            edge.targetNodeId
+          }:${edge.pathChancePercent.toFixed(4)}`,
       ),
     );
   });
@@ -332,15 +341,12 @@ const getDeterministicRandom = (seed: number) =>
 const isPageRenderable = () =>
   typeof document === "undefined" ||
   (document.visibilityState === "visible" &&
-    typeof document.hasFocus === "function"
-      ? document.hasFocus()
-      : true);
+  typeof document.hasFocus === "function"
+    ? document.hasFocus()
+    : true);
 const FLOW_MAX_DELTA_TIME = 100;
 
-const getRandomPointInNodeArea = (
-  nodeInfo: FlowNodeInfo,
-  seed: number,
-) => {
+const getRandomPointInNodeArea = (nodeInfo: FlowNodeInfo, seed: number) => {
   const u = getDeterministicRandom(seed * 17.131);
   const v = getDeterministicRandom(seed * 31.271);
   const angle = u * Math.PI * 2;
@@ -352,10 +358,7 @@ const getRandomPointInNodeArea = (
   };
 };
 
-const getRandomPointInTargetCircle = (
-  nodeInfo: FlowNodeInfo,
-  seed: number,
-) => {
+const getRandomPointInTargetCircle = (nodeInfo: FlowNodeInfo, seed: number) => {
   const angle = getDeterministicRandom(seed * 11.971) * Math.PI * 2;
   const scale = Math.sqrt(getDeterministicRandom(seed * 27.113));
   const targetRadius = nodeInfo.targetRadius * FLOW_TARGET_RANDOM_RADIUS_FACTOR;
@@ -366,10 +369,12 @@ const getRandomPointInTargetCircle = (
   };
 };
 
-const nextFlowChoiceSeed = (seed: number) => (seed * 1664525 + 1013904223) >>> 0;
+const nextFlowChoiceSeed = (seed: number) =>
+  (seed * 1664525 + 1013904223) >>> 0;
 
 const getParticleMaxSpeed = (seed: number) => {
-  const variation = (getDeterministicRandom(seed) - 0.5) * FLOW_PARTICLE_MAX_SPEED_VARIATION;
+  const variation =
+    (getDeterministicRandom(seed) - 0.5) * FLOW_PARTICLE_MAX_SPEED_VARIATION;
   return clamp(
     FLOW_PARTICLE_MAX_SPEED * (1 + variation),
     FLOW_PARTICLE_MAX_SPEED * 0.8,
@@ -389,7 +394,7 @@ const rotateTowards = (
   const targetVy = (targetDy / targetDistance) * speed;
 
   const alignment = clamp(
-    ((vx * targetVx) + (vy * targetVy)) / (speed * speed),
+    (vx * targetVx + vy * targetVy) / (speed * speed),
     -1,
     1,
   );
@@ -601,7 +606,12 @@ export const updateFlowModeSimulation = ({
         };
         const nextDx = nextTarget.x - particle.x;
         const nextDy = nextTarget.y - particle.y;
-        const nextVelocity = rotateTowards(particle.vx, particle.vy, nextDx, nextDy);
+        const nextVelocity = rotateTowards(
+          particle.vx,
+          particle.vy,
+          nextDx,
+          nextDy,
+        );
         particle.vx = nextVelocity.vx;
         particle.vy = nextVelocity.vy;
       } else {

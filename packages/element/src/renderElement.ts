@@ -175,7 +175,28 @@ const drawFlowchartNodeIcon = (
   context.restore();
 };
 
-const drawFlowchartNodeIconInSceneSpace = (
+const drawNodeDetails = (
+  element: ExcalidrawFlowchartNodeElement,
+  context: CanvasRenderingContext2D,
+  renderConfig: StaticCanvasRenderConfig,
+) => {
+  drawFlowchartNodeIcon(element, context, renderConfig);
+  const label = renderConfig.getNodeCaption?.(element);
+  if (label) {
+    context.save();
+    context.font = `${label.fontSize}px ${label.fontFamily}`;
+    context.textAlign = "left";
+    context.textBaseline = "alphabetic";
+    context.fillStyle =
+      renderConfig.theme === THEME.DARK
+        ? applyDarkModeFilter(element.strokeColor)
+        : element.strokeColor;
+    context.fillText(label.text, label.x, label.y);
+    context.restore();
+  }
+};
+
+const drawNodeDetailsInSceneSpace = (
   element: ExcalidrawFlowchartNodeElement,
   elementsMap: ElementsMap,
   context: CanvasRenderingContext2D,
@@ -192,7 +213,7 @@ const drawFlowchartNodeIconInSceneSpace = (
   context.translate(cx, cy);
   context.rotate(element.angle);
   context.translate(-shiftX, -shiftY);
-  drawFlowchartNodeIcon(element, context, renderConfig);
+  drawNodeDetails(element, context, renderConfig);
   context.restore();
 };
 
@@ -1105,7 +1126,7 @@ export const renderElement = (
           context.translate(-shiftX, -shiftY);
           drawElementOnCanvas(element, rc, context, renderConfig, elementsMap);
           if (isFlowchartNodeElement(element)) {
-            drawFlowchartNodeIcon(element, context, renderConfig);
+            drawNodeDetails(element, context, renderConfig);
           }
         }
 
@@ -1184,7 +1205,7 @@ export const renderElement = (
           allElementsMap,
         );
         if (isFlowchartNodeElement(element)) {
-          drawFlowchartNodeIconInSceneSpace(
+          drawNodeDetailsInSceneSpace(
             element,
             allElementsMap,
             context,

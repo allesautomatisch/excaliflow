@@ -130,7 +130,8 @@ export const mutateElement = <TElement extends Mutable<ExcalidrawElement>>(
     typeof updates.width !== "undefined" ||
     typeof fileId != "undefined" ||
     typeof points !== "undefined" ||
-    (isSwimlaneElement(element) && typeof (updates as any).lineCount !== "undefined")
+    (isSwimlaneElement(element) &&
+      typeof (updates as any).lineCount !== "undefined")
   ) {
     ShapeCache.delete(element);
   }

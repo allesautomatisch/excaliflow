@@ -53,7 +53,6 @@ import {
   isBindingElement,
   isBoundToContainer,
   isElbowArrow,
-  isFrameLikeElement,
   isFreeDrawElement,
   isImageElement,
   isLinearElement,
@@ -63,6 +62,8 @@ import {
 } from "./typeChecks";
 
 import { isInGroup } from "./groups";
+
+import { syncSwimlaneLabels } from "./swimlaneLabels";
 
 import type { Scene } from "./Scene";
 
@@ -84,7 +85,6 @@ import type {
   ExcalidrawArrowElement,
 } from "./types";
 import type { ElementUpdate } from "./mutateElement";
-import { syncSwimlaneLabels } from "./swimlaneLabels";
 
 // Returns true when transform (resizing/rotation) happened
 export const transformElements = (

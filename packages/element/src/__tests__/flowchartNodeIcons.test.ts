@@ -6,9 +6,7 @@ import {
 
 describe("Flowchart node icon key resolution", () => {
   it("returns none when customData is missing", () => {
-    expect(getFlowchartNodeIconKey({})).toBe(
-      DEFAULT_FLOWCHART_NODE_ICON_KEY,
-    );
+    expect(getFlowchartNodeIconKey({})).toBe(DEFAULT_FLOWCHART_NODE_ICON_KEY);
   });
 
   it("returns none when customData is invalid", () => {

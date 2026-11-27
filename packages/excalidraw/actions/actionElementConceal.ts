@@ -93,7 +93,9 @@ export const actionToggleElementConceal = register({
     const selectedElementsMap = arrayToMap(selectedElements);
     const selectedNodes = selectedElements.filter(isFlowchartNodeElement);
     const selectedNodeIds = new Set(selectedNodes.map((node) => node.id));
-    const elementsMap = new Map(elements.map((element) => [element.id, element]));
+    const elementsMap = new Map(
+      elements.map((element) => [element.id, element]),
+    );
     const nextConcealedElements = new Map<string, boolean>();
 
     for (const element of elements) {
@@ -134,7 +136,10 @@ export const actionToggleElementConceal = register({
 
     const nextElements = elements.map((element) => {
       const nextConcealedState = nextConcealedElements.get(element.id);
-      if (nextConcealedState === undefined || nextConcealedState === element.concealed) {
+      if (
+        nextConcealedState === undefined ||
+        nextConcealedState === element.concealed
+      ) {
         return element;
       }
       return newElementWith(element, {
