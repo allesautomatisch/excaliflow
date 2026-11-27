@@ -1,6 +1,7 @@
 import { convertToExcalidrawElements } from "@excalidraw/element";
 
 import { exportToSvg } from "../scene/export";
+import { getRoiCardPosition, snapRoiCard } from "../roiCardPlacement";
 import { serializeAsJSON } from "../data/json";
 import { restoreElements } from "../data/restore";
 import {
@@ -9,7 +10,7 @@ import {
   getRoiSettings,
 } from "../flowchartRoi";
 
-it("sums mixed intervals, using example effort only for unconfigured nodes", () => {
+it("counts unconfigured nodes with zero effort and sums the configured intervals", () => {
   const elements = convertToExcalidrawElements([
     { type: "rectangle", x: 0, y: 0, label: { text: "Example step" } },
     {
@@ -28,12 +29,11 @@ it("sums mixed intervals, using example effort only for unconfigured nodes", () 
     },
     { type: "arrow", x: 0, y: 100 },
   ]);
-  // Labor is 50 + 300 per month. Both scenarios include the same 45 in fees.
+  // Configured labor is 300 per month. Both scenarios include the same 45 in fees.
   expect(calculateFrameRoi(elements, defaultRoiSettings)).toEqual({
     nodes: 3,
-    exampleNodes: 1,
-    currentMonthly: 395,
-    futureMonthly: 132.5,
+    currentMonthly: 345,
+    futureMonthly: 345,
   });
 });
 
@@ -59,7 +59,6 @@ it("applies each node's saving to labor and inherits negative frame rates for mi
   expect(settings.timeSaving).toBe(-25);
   expect(calculateFrameRoi(elements, settings)).toEqual({
     nodes: 5,
-    exampleNodes: 0,
     currentMonthly: 350,
     futureMonthly: 350,
   });
@@ -71,6 +70,7 @@ it("applies each node's saving to labor and inherits negative frame rates for mi
 it.each([true, false])(
   "restores backend scene data with ROI visibility %s",
   (roiEnabled) => {
+    const roiPlacement = { x: "before", y: 123.5 };
     const roiSettings = {
       hourlyRate: 80,
       runs: 8,
@@ -92,7 +92,7 @@ it.each([true, false])(
           type: "frame",
           id: "frame",
           children: ["step"],
-          customData: { roiEnabled, roiSettings },
+          customData: { roiEnabled, roiSettings, roiPlacement },
         },
       ],
       { regenerateIds: false },
@@ -105,6 +105,7 @@ it.each([true, false])(
     expect(restored.find((el) => el.id === "frame")?.customData).toEqual({
       roiEnabled,
       roiSettings,
+      roiPlacement,
     });
     expect(restored.find((el) => el.id === "step")).toMatchObject({
       frameId: "frame",
@@ -113,9 +114,16 @@ it.each([true, false])(
   },
 );
 
-it.each([true, false])(
-  "exports the single-frame SVG viewport with ROI enabled = %s",
-  async (roiEnabled) => {
+it.each([
+  { roiEnabled: false, roiSettings: undefined, lines: 0 },
+  { roiEnabled: true, roiSettings: undefined, lines: 1 },
+  { roiEnabled: true, roiSettings: { investment: 0, timeSaving: 0 }, lines: 1 },
+  { roiEnabled: true, roiSettings: { investment: 300 }, lines: 2 },
+  { roiEnabled: true, roiSettings: { timeSaving: -25 }, lines: 2 },
+  { roiEnabled: true, roiSettings: { timeSaving: 75 }, lines: 2 },
+])(
+  "exports $lines SVG cost lines with ROI enabled = $roiEnabled and settings $roiSettings",
+  async ({ roiEnabled, roiSettings, lines }) => {
     const elements = convertToExcalidrawElements(
       [
         {
@@ -125,8 +133,13 @@ it.each([true, false])(
           y: 180,
           width: 80,
           height: 24,
+          customData: { roiTimeSaving: -80 },
         },
-        { type: "frame", children: ["step"], customData: { roiEnabled } },
+        {
+          type: "frame",
+          children: ["step"],
+          customData: { roiEnabled, roiSettings },
+        },
       ],
       { regenerateIds: false },
     );
@@ -143,7 +156,7 @@ it.each([true, false])(
     const card = svg.querySelector("g[aria-label]");
     expect(Boolean(card)).toBe(roiEnabled);
     if (roiEnabled) {
-      expect(card?.querySelectorAll("path[fill='none']")).toHaveLength(2);
+      expect(card?.querySelectorAll("path[fill='none']")).toHaveLength(lines);
       expect(Number(svg.getAttribute("width"))).toBeGreaterThan(frame.width);
       expect(Number(svg.getAttribute("height"))).toBeGreaterThan(frame.height);
     } else {
@@ -152,3 +165,68 @@ it.each([true, false])(
     }
   },
 );
+
+it("docks on all four sides, aligns matching edges, and releases away from the frame at the current zoom", () => {
+  const [base] = convertToExcalidrawElements([{ type: "frame", children: [] }]);
+  const frame = { ...base, x: 50, y: 70, width: 500, height: 300 };
+  const height = 200;
+  expect(getRoiCardPosition(frame, height)).toEqual({ x: 562, y: 70 });
+  expect(snapRoiCard(frame, -390, 5, height, 1)).toEqual({
+    x: "before",
+    y: "start",
+  });
+  expect(snapRoiCard(frame, 507, 104, height, 1)).toEqual({
+    x: "after",
+    y: "end",
+  });
+  expect(snapRoiCard(frame, 112, -210, height, 1)).toEqual({
+    x: "end",
+    y: "before",
+  });
+  expect(snapRoiCard(frame, 3, 314, height, 1)).toEqual({
+    x: "start",
+    y: "after",
+  });
+  expect(snapRoiCard(frame, 3, 500, height, 1)).toEqual({ x: 3, y: 500 });
+  expect(snapRoiCard(frame, 520, 43, height, 2)).toEqual({ x: 520, y: 43 });
+  expect(getRoiCardPosition(frame, height, { x: "before", y: "end" })).toEqual({
+    x: -346,
+    y: 170,
+  });
+  expect(
+    getRoiCardPosition({ ...frame, x: 350, y: 190 }, height, { x: 3, y: 500 }),
+  ).toEqual({ x: 353, y: 690 });
+});
+
+it("includes a freely positioned ROI card above and left of a frame in its SVG viewport", async () => {
+  const elements = convertToExcalidrawElements(
+    [
+      { type: "rectangle", id: "step", x: 100, y: 120, width: 80, height: 40 },
+      {
+        type: "frame",
+        children: ["step"],
+        customData: {
+          roiEnabled: true,
+          roiPlacement: { x: -520, y: -350 },
+        },
+      },
+    ],
+    { regenerateIds: false },
+  );
+  const frame = elements.find((el) => el.type === "frame");
+  if (!frame || frame.type !== "frame") {
+    throw new Error("Missing fixture frame");
+  }
+  const svg = await exportToSvg(
+    elements,
+    { exportBackground: false, viewBackgroundColor: "#fff" },
+    null,
+    { exportingFrame: frame, skipInliningFonts: true },
+  );
+  expect(svg.querySelector("g[aria-label]")?.getAttribute("transform")).toBe(
+    "translate(0 0)",
+  );
+  expect(svg.getAttribute("viewBox")).toBe(
+    `0 0 ${520 + frame.width} ${350 + frame.height}`,
+  );
+});

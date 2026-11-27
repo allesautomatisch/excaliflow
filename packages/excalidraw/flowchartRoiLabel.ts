@@ -6,8 +6,10 @@ import type {
   FontString,
 } from "@excalidraw/element/types";
 
-import { getNodeEffort } from "./flowchartRoi";
+import { getNodeEffort, getNodeTimeSaving } from "./flowchartRoi";
 import { getLanguage, t } from "./i18n";
+
+import type { NodeEffort } from "./flowchartRoi";
 
 const baseSize = 12;
 const effortFontFamily = "sans-serif";
@@ -28,30 +30,20 @@ const cache = new WeakMap<
   }
 >();
 
-export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
-  if (!node.customData?.roiEffort || node.concealed) {
-    return null;
-  }
-  const language = getLanguage().code;
-  const cached = cache.get(node);
-  if (cached?.version === node.version && cached.language === language) {
-    return cached.label;
-  }
-  const effort = getNodeEffort(node);
-  if (!effort) {
-    return null;
-  }
-  const locale = language.startsWith("__") ? "en" : language;
+const formatEffort = (effort: NodeEffort, locale: string) => {
   const values = [];
   if (effort.minutes || !effort.extraCost) {
-    values.push(
-      new Intl.NumberFormat(locale, {
-        style: "unit",
-        unit: "minute",
-        unitDisplay: "long",
+    if (effort.minutes > 60) {
+      const minutes = Math.round(effort.minutes);
+      const hours = Math.floor(minutes / 60);
+      const remainder = String(minutes % 60).padStart(2, "0");
+      values.push(`${hours}:${remainder} ${t("roi.caption.hours")}`);
+    } else {
+      const minutes = new Intl.NumberFormat(locale, {
         maximumFractionDigits: 12,
-      }).format(effort.minutes),
-    );
+      }).format(effort.minutes);
+      values.push(`${minutes} ${t("roi.caption.minutes")}`);
+    }
   }
   if (effort.extraCost) {
     values.push(
@@ -63,10 +55,33 @@ export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
       }).format(effort.extraCost),
     );
   }
-  const interval = t(
-    effort.interval === "day" ? "roi.perDay" : `roi.${effort.interval}`,
-  );
-  const text = `${values.join(` ${t("roi.and")} `)} ${interval}`;
+  const interval = t(`roi.caption.${effort.interval}`);
+  return `${values.join(` ${t("roi.and")} `)} / ${interval}`;
+};
+
+export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
+  if (!node.customData || node.concealed) {
+    return null;
+  }
+  const language = getLanguage().code;
+  const cached = cache.get(node);
+  if (cached?.version === node.version && cached.language === language) {
+    return cached.label;
+  }
+  const effort = getNodeEffort(node);
+  const timeSaving = getNodeTimeSaving(node);
+  if (!effort && timeSaving === null) {
+    return null;
+  }
+  const locale = language.startsWith("__") ? "en" : language;
+  const caption = effort ? formatEffort(effort, locale) : "";
+  const percentage =
+    timeSaving === null
+      ? ""
+      : `(${timeSaving.toLocaleString(locale, {
+          maximumFractionDigits: 12,
+        })}%)`;
+  const text = [caption, percentage].filter(Boolean).join(" ");
 
   // Inset the caption into the lower part of each outline.
   const { width, height, type } = node;

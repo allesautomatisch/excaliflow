@@ -11,7 +11,7 @@ export type NodeEffort = {
 };
 
 export const defaultEffort: NodeEffort = {
-  minutes: 5,
+  minutes: 0,
   extraCost: 0,
   interval: "run",
 };
@@ -20,8 +20,8 @@ export const defaultRoiSettings = {
   hourlyRate: 60,
   runs: 10,
   workdays: 20,
-  investment: 600,
-  timeSaving: 75,
+  investment: 0,
+  timeSaving: 0,
 };
 
 export type RoiSettings = typeof defaultRoiSettings;
@@ -71,7 +71,6 @@ export const calculateFrameRoi = (
   settings: RoiSettings,
 ) => {
   let nodes = 0;
-  let exampleNodes = 0;
   let labor = 0;
   let automatedLabor = 0;
   let fees = 0;
@@ -80,12 +79,8 @@ export const calculateFrameRoi = (
     if (element.isDeleted || !isFlowchartNodeElement(element)) {
       continue;
     }
-    const configured = getNodeEffort(element);
-    const effort = configured ?? defaultEffort;
+    const effort = getNodeEffort(element) ?? defaultEffort;
     nodes++;
-    if (!configured) {
-      exampleNodes++;
-    }
     const frequency = frequencies[effort.interval];
     const nodeLabor = (effort.minutes / 60) * settings.hourlyRate * frequency;
     const timeSaving = getNodeTimeSaving(element) ?? settings.timeSaving;
@@ -95,7 +90,6 @@ export const calculateFrameRoi = (
   }
   return {
     nodes,
-    exampleNodes,
     currentMonthly: labor + fees,
     futureMonthly: automatedLabor + fees,
   };

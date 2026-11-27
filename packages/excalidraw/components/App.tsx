@@ -496,6 +496,7 @@ import { findShapeByKey } from "./shapes";
 
 import UnlockPopup from "./UnlockPopup";
 
+import type { RoiCardPlacement } from "../roiCardPlacement";
 import type { NodeEffort, RoiSettings } from "../flowchartRoi";
 
 import type { ExcalidrawLibraryIds } from "../data/types";
@@ -1854,8 +1855,8 @@ class App extends React.Component<AppProps, AppState> {
 
   private updateRoiData = (
     element: ExcalidrawElement,
-    key: "roiEffort" | "roiSettings" | "roiTimeSaving",
-    value: NodeEffort | RoiSettings | number | null,
+    key: "roiEffort" | "roiSettings" | "roiTimeSaving" | "roiPlacement",
+    value: NodeEffort | RoiSettings | RoiCardPlacement | number | null,
   ) => {
     const current = this.scene.getNonDeletedElement(element.id);
     if (!current || current.locked || this.state.viewModeEnabled) {
@@ -2538,6 +2539,13 @@ class App extends React.Component<AppProps, AppState> {
                               scene={this.scene}
                               sceneNonce={sceneNonce}
                               appState={this.state}
+                              onMove={(frame, placement) =>
+                                this.updateRoiData(
+                                  frame,
+                                  "roiPlacement",
+                                  placement,
+                                )
+                              }
                               onChange={(frame, value) =>
                                 this.updateRoiData(frame, "roiSettings", value)
                               }

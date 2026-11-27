@@ -25,10 +25,11 @@
 ## ROI frames
 
 - SVG exports of a drawing or a selected ROI frame include the visible cost chart and expand to fit it. Saved SVG views use the same renderer.
-- Flowchart nodes display explicitly saved effort in their lower-left corner.
-- A regular frame can show a docked 12-month chart comparing cumulative process costs with and without automation. It counts the flowchart nodes assigned to the frame and updates when their membership or effort changes.
-- The node menu accepts minutes and additional fees per run, workday, or month. Nodes without an estimate use a labeled example of five minutes per run.
-- The frame stores the hourly rate, monthly runs and workdays, initial setup cost, and percentage of labor saved. Both scenarios include the full additional fees. The automated scenario starts with the setup cost at month zero.
+- Flowchart nodes display explicitly saved effort in their lower-left corner, with a slash before the interval and hours:minutes for durations over 60 minutes. Show an explicit node savings percentage in parentheses.
+- Drag the ROI chart by its header to place it freely relative to the frame or snap it to matching edges and the 12-unit outside gap. The saved placement also positions the SVG chart.
+- A regular frame can show a 12-month chart comparing cumulative process costs with and without automation. It counts the flowchart nodes assigned to the frame and updates when their membership or effort changes.
+- The node menu accepts minutes and additional fees per run, workday, or month. Nodes without a saved estimate count toward the node total and contribute zero minutes and zero additional fees.
+- The frame stores the hourly rate, monthly runs and workdays, initial setup cost (default €0), and percentage of labor saved (default 0%). When both frame assumptions are zero, the chart shows only current costs. Both scenarios include the full additional fees. The automated scenario starts with the setup cost at month zero. Its legend also shows the recurring cost for a full year, excluding setup.
 - Each node can override the frame’s time-saving percentage. An empty field inherits the frame value, zero keeps the original labor cost, and negative percentages increase labor cost. Percentages apply only to labor.
 - Named backend drawings retain ROI visibility per frame, frame assumptions, node effort, and individual time-saving overrides in the encrypted scene.
 

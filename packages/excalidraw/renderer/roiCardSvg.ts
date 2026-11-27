@@ -1,6 +1,6 @@
 import { randomId, SVG_NS } from "@excalidraw/common";
 
-import { defaultEffort, ROI_CARD_WIDTH } from "../flowchartRoi";
+import { ROI_CARD_WIDTH } from "../flowchartRoi";
 import { getLanguage, t } from "../i18n";
 import { roiChartData } from "../roiChartData";
 
@@ -23,8 +23,7 @@ const svg = <K extends keyof SVGElementTagNameMap>(
   return el;
 };
 
-export const roiSvgHeight = ({ totals }: Card) =>
-  totals.exampleNodes ? 208 : 188;
+export const ROI_SVG_HEIGHT = 188;
 
 export const renderRoiCardSvg = (
   card: Card,
@@ -33,13 +32,13 @@ export const renderRoiCardSvg = (
   dark: boolean,
 ) => {
   const { totals, settings } = card;
-  const { ceiling, ticks, series } = roiChartData(totals, settings.investment);
   const locale = getLanguage().code;
   const euro = new Intl.NumberFormat(locale.startsWith("__") ? "en" : locale, {
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
   });
+  const { ceiling, ticks, series } = roiChartData(totals, settings, euro);
   const gridColor = dark ? "#52525b" : "#dedee4";
   const group = svg("g", {
     transform: `translate(${x} ${y})`,
@@ -54,7 +53,7 @@ export const renderRoiCardSvg = (
       x: 0.5,
       y: 0.5,
       width: ROI_CARD_WIDTH - 1,
-      height: roiSvgHeight(card) - 1,
+      height: ROI_SVG_HEIGHT - 1,
       rx: 8,
       fill: dark ? "#232329" : "#fff",
       stroke: gridColor,
@@ -99,7 +98,7 @@ export const renderRoiCardSvg = (
       ),
     );
   }
-  series.forEach(({ name, color, start, monthly }, i) => {
+  series.forEach(({ name, color, start, monthly, legendSuffix }, i) => {
     const end = start + monthly * 12;
     const legendY = 41 + i * 15;
     group.append(
@@ -107,7 +106,7 @@ export const renderRoiCardSvg = (
       svg(
         "text",
         { x: inset + 14, y: legendY },
-        `${name}  ${euro.format(end)}`,
+        `${name} ${euro.format(end)} ${legendSuffix}`.trimEnd(),
       ),
     );
     const id = `roi-fill-${randomId()}`;
@@ -139,18 +138,6 @@ export const renderRoiCardSvg = (
           "text-anchor": month === 12 ? "end" : "middle",
         },
         t("roi.months", { count: month }),
-      ),
-    );
-  }
-  if (totals.exampleNodes) {
-    group.append(
-      svg(
-        "text",
-        { x: inset, y: 196 },
-        t("roi.exampleNodes", {
-          count: totals.exampleNodes,
-          minutes: defaultEffort.minutes,
-        }),
       ),
     );
   }

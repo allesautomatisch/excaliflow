@@ -56,8 +56,9 @@ import { getDefaultAppState } from "../appState";
 import { base64ToString, decode, encode, stringToBase64 } from "../data/encode";
 import { serializeAsJSON } from "../data/json";
 
-import { getRoiCards, ROI_CARD_GAP, ROI_CARD_WIDTH } from "../flowchartRoi";
-import { renderRoiCardSvg, roiSvgHeight } from "../renderer/roiCardSvg";
+import { getRoiCards, ROI_CARD_WIDTH } from "../flowchartRoi";
+import { getRoiCardPosition } from "../roiCardPlacement";
+import { renderRoiCardSvg, ROI_SVG_HEIGHT } from "../renderer/roiCardSvg";
 
 import { Fonts } from "../fonts";
 
@@ -344,8 +345,7 @@ export const exportToSvg = async (
     ? getRoiCards(exportingFrame ? [exportingFrame] : elements, elements).map(
         (card) => ({
           ...card,
-          x: card.frame.x + card.frame.width + ROI_CARD_GAP,
-          y: card.frame.y,
+          ...getRoiCardPosition(card.frame, ROI_SVG_HEIGHT),
         }),
       )
     : [];
@@ -357,7 +357,7 @@ export const exportToSvg = async (
     minX = Math.min(minX, card.x);
     minY = Math.min(minY, card.y);
     maxX = Math.max(maxX, card.x + ROI_CARD_WIDTH);
-    maxY = Math.max(maxY, card.y + roiSvgHeight(card));
+    maxY = Math.max(maxY, card.y + ROI_SVG_HEIGHT);
   }
   const width = maxX - minX + 2 * exportPadding;
   const height = maxY - minY + 2 * exportPadding;

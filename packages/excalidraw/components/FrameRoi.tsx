@@ -1,6 +1,10 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { randomId, sceneCoordsToViewportCoords } from "@excalidraw/common";
+import {
+  randomId,
+  sceneCoordsToViewportCoords,
+  viewportCoordsToSceneCoords,
+} from "@excalidraw/common";
 
 import type { Scene } from "@excalidraw/element";
 import type { ExcalidrawElement } from "@excalidraw/element/types";
@@ -11,9 +15,10 @@ import {
   getNodeTimeSaving,
   getRoiCards,
   ROI_CARD_WIDTH,
-  ROI_CARD_GAP,
 } from "../flowchartRoi";
 import { t, useI18n } from "../i18n";
+
+import { getRoiCardPosition, snapRoiCard } from "../roiCardPlacement";
 
 import { roiChartData } from "../roiChartData";
 
@@ -24,6 +29,7 @@ import type {
   RoiSettings,
   calculateFrameRoi,
 } from "../flowchartRoi";
+import type { RoiCardPlacement } from "../roiCardPlacement";
 import type { AppState } from "../types";
 
 const NumberField = ({
@@ -104,13 +110,6 @@ export const NodeEffortEditor = ({
     >
       <summary>
         <strong>{t("roi.effort")}</strong>
-        <small>
-          {configured
-            ? `${effort.minutes} min · ${effort.extraCost} € · ${t(
-                `roi.${effort.interval}`,
-              )}`
-            : t("roi.example")}
-        </small>
       </summary>
       {effortFields.map(({ key, unit, presets }) => (
         <div key={key} className="roi-field">
@@ -177,10 +176,10 @@ const settingsFields = [
 
 const RoiChart = ({
   totals,
-  investment,
+  settings,
 }: {
   totals: ReturnType<typeof calculateFrameRoi>;
-  investment: number;
+  settings: RoiSettings;
 }) => {
   const { langCode } = useI18n();
   const euro = useMemo(
@@ -194,7 +193,7 @@ const RoiChart = ({
   );
   const [gradientId] = useState(randomId);
   const [month, setMonth] = useState<number | null>(null);
-  const { ceiling, ticks, series } = roiChartData(totals, investment);
+  const { ceiling, ticks, series } = roiChartData(totals, settings, euro);
   const left = 3;
   const right = 349;
   const top = 12;
@@ -204,10 +203,11 @@ const RoiChart = ({
   return (
     <>
       <div className="roi-legend">
-        {series.map(({ name, color, start, monthly }) => (
+        {series.map(({ name, color, start, monthly, legendSuffix }) => (
           <span key={name}>
             <i style={{ background: color }} />
-            {name} <b>{euro.format(start + monthly * (month ?? 12))}</b>
+            {name} <b>{euro.format(start + monthly * (month ?? 12))}</b>{" "}
+            {legendSuffix}
           </span>
         ))}
       </div>
@@ -315,17 +315,22 @@ const RoiChart = ({
   );
 };
 
+type CardActions = {
+  appState: AppState;
+  onChange: (frame: ExcalidrawElement, settings: RoiSettings) => void;
+  onMove: (frame: ExcalidrawElement, placement: RoiCardPlacement) => void;
+};
+
 export const FrameRoiCards = ({
   scene,
   sceneNonce,
   appState,
   onChange,
+  onMove,
 }: {
   scene: Scene;
   sceneNonce: number | undefined;
-  appState: AppState;
-  onChange: (frame: ExcalidrawElement, settings: RoiSettings) => void;
-}) => {
+} & CardActions) => {
   const cards = useMemo(() => {
     return getRoiCards(
       scene.getNonDeletedFramesLikes(),
@@ -337,63 +342,152 @@ export const FrameRoiCards = ({
 
   return (
     <>
-      {cards.map(({ frame, settings, totals }) => {
-        const { x, y } = sceneCoordsToViewportCoords(
-          { sceneX: frame.x + frame.width + ROI_CARD_GAP, sceneY: frame.y },
-          appState,
-        );
-        return (
-          <section
-            key={frame.id}
-            aria-label={t("roi.chart")}
-            className="roi-card roi-controls"
-            onKeyDown={(event) => event.stopPropagation()}
-            style={{
-              width: ROI_CARD_WIDTH,
-              left: x - appState.offsetLeft,
-              top: y - appState.offsetTop,
-              transform: `scale(${appState.zoom.value})`,
-            }}
-          >
-            <header>
-              <strong>{t("roi.title")}</strong>
-              <span>
-                {t(totals.nodes === 1 ? "roi.oneNode" : "roi.nodes", {
-                  count: totals.nodes,
-                })}
-              </span>
-            </header>
-            <RoiChart totals={totals} investment={settings.investment} />
-            {totals.exampleNodes > 0 && (
-              <small className="roi-example">
-                {t("roi.exampleNodes", {
-                  count: totals.exampleNodes,
-                  minutes: defaultEffort.minutes,
-                })}
-              </small>
-            )}
-            {!appState.viewModeEnabled && !frame.locked && (
-              <details>
-                <summary>{t("roi.settings")}</summary>
-                {settingsFields.map((key) => (
-                  <label key={key}>
-                    {t(`roi.${key}`)}
-                    <NumberField
-                      label={t(`roi.${key}`)}
-                      value={settings[key]}
-                      allowNegative={key === "timeSaving"}
-                      max={key === "timeSaving" ? 100 : undefined}
-                      onChange={(v) =>
-                        onChange(frame, { ...settings, [key]: v })
-                      }
-                    />
-                  </label>
-                ))}
-              </details>
-            )}
-          </section>
-        );
-      })}
+      {cards.map((card) => (
+        <FrameRoiCard
+          key={card.frame.id}
+          card={card}
+          appState={appState}
+          onChange={onChange}
+          onMove={onMove}
+        />
+      ))}
     </>
+  );
+};
+
+const FrameRoiCard = ({
+  card: { frame, settings, totals },
+  appState,
+  onChange,
+  onMove,
+}: CardActions & {
+  card: ReturnType<typeof getRoiCards>[number];
+}) => {
+  const section = useRef<HTMLElement>(null);
+  const [height, setHeight] = useState(0);
+  const [preview, setPreview] = useState<RoiCardPlacement | null>(null);
+  const drag = useRef<{
+    id: number;
+    grabX: number;
+    grabY: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const element = section.current!;
+    setHeight(element.offsetHeight);
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(([entry]) =>
+      setHeight(entry.borderBoxSize?.[0]?.blockSize ?? element.offsetHeight),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const position = getRoiCardPosition(frame, height, preview);
+  const { x, y } = sceneCoordsToViewportCoords(
+    { sceneX: position.x, sceneY: position.y },
+    appState,
+  );
+  const movable = !frame.locked && !appState.viewModeEnabled;
+  const cancelDrag = () => {
+    drag.current = null;
+    setPreview(null);
+  };
+  const updateDrag = (event: React.PointerEvent, commit: boolean) => {
+    const active = drag.current;
+    if (!active || active.id !== event.pointerId) {
+      return;
+    }
+    event.stopPropagation();
+    active.moved ||=
+      Math.hypot(
+        event.clientX - active.startX,
+        event.clientY - active.startY,
+      ) >= 3;
+    if (movable && active.moved) {
+      const pointer = viewportCoordsToSceneCoords(event, appState);
+      const next = snapRoiCard(
+        frame,
+        pointer.x - active.grabX - frame.x,
+        pointer.y - active.grabY - frame.y,
+        height,
+        appState.zoom.value,
+      );
+      if (commit) {
+        onMove(frame, next);
+      } else {
+        setPreview(next);
+      }
+    }
+    if (commit) {
+      cancelDrag();
+    }
+  };
+  return (
+    <section
+      ref={section}
+      aria-label={t("roi.chart")}
+      className="roi-card roi-controls"
+      onKeyDown={(event) => event.stopPropagation()}
+      style={{
+        width: ROI_CARD_WIDTH,
+        left: x - appState.offsetLeft,
+        top: y - appState.offsetTop,
+        transform: `scale(${appState.zoom.value})`,
+      }}
+    >
+      <header
+        className={movable ? "roi-drag-handle" : undefined}
+        onPointerDown={(event) => {
+          if (!movable || !event.isPrimary || event.button !== 0) {
+            return;
+          }
+          event.stopPropagation();
+          event.preventDefault();
+          const pointer = viewportCoordsToSceneCoords(event, appState);
+          drag.current = {
+            id: event.pointerId,
+            grabX: pointer.x - position.x,
+            grabY: pointer.y - position.y,
+            startX: event.clientX,
+            startY: event.clientY,
+            moved: false,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => updateDrag(event, false)}
+        onPointerUp={(event) => updateDrag(event, true)}
+        onLostPointerCapture={cancelDrag}
+        onPointerCancel={cancelDrag}
+      >
+        <strong>{t("roi.title")}</strong>
+        <span>
+          {t(totals.nodes === 1 ? "roi.oneNode" : "roi.nodes", {
+            count: totals.nodes,
+          })}
+        </span>
+      </header>
+      <RoiChart totals={totals} settings={settings} />
+      {!appState.viewModeEnabled && !frame.locked && (
+        <details>
+          <summary>{t("roi.settings")}</summary>
+          {settingsFields.map((key) => (
+            <label key={key}>
+              {t(`roi.${key}`)}
+              <NumberField
+                label={t(`roi.${key}`)}
+                value={settings[key]}
+                allowNegative={key === "timeSaving"}
+                max={key === "timeSaving" ? 100 : undefined}
+                onChange={(v) => onChange(frame, { ...settings, [key]: v })}
+              />
+            </label>
+          ))}
+        </details>
+      )}
+    </section>
   );
 };
