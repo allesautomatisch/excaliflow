@@ -1,3 +1,4 @@
+import { frameMarkdown } from "./flowchartFrameMarkdown";
 import { getBoundTextElement } from "./textElement";
 import { getSwimlaneLaneCount } from "./swimlane";
 import {
@@ -12,11 +13,11 @@ import {
   isTextElement,
 } from "./typeChecks";
 
+import type { MarkdownFrame } from "./flowchartFrameMarkdown";
 import type {
   ElementsMap,
   ExcalidrawArrowElement,
   ExcalidrawElement,
-  ExcalidrawFrameElement,
   ExcalidrawFlowchartNodeElement,
   ExcalidrawSwimlaneElement,
   ExcalidrawTextElement,
@@ -485,11 +486,6 @@ const getDisplayNames = (
   );
 };
 
-const getFrameSection = (frame: ExcalidrawFrameElement): ProcessSection => ({
-  id: frame.id,
-  title: normalizeInlineText(frame.name || "") || frame.id,
-});
-
 const getUnrotatedElementCenterX = (
   element: ExcalidrawElement,
   frame: ExcalidrawElement,
@@ -604,6 +600,7 @@ const getNodeSection = (
   node: ProcessNode,
   elementsMap: ElementsMap,
   swimlaneLabelTitles: Map<string, Map<number, string>>,
+  frames: Map<string, MarkdownFrame>,
 ): ProcessSection | null => {
   if (!node.element.frameId) {
     return null;
@@ -612,7 +609,7 @@ const getNodeSection = (
   const frame = elementsMap.get(node.element.frameId) ?? null;
 
   if (isFrameElement(frame)) {
-    return getFrameSection(frame);
+    return { id: frame.id, title: frames.get(frame.id)!.title };
   }
 
   if (isSwimlaneElement(frame)) {
@@ -653,7 +650,7 @@ export const exportProcessDiagramToMarkdown = ({
 
       return {
         element: node,
-        text: textNodeId?.text ?? originalText,
+        text: textNodeId?.text ?? (originalText || "Unbenannter Schritt"),
       };
     });
 
@@ -702,6 +699,26 @@ export const exportProcessDiagramToMarkdown = ({
     }
   }
   const displayNames = getDisplayNames(nodes, incoming);
+  const frames = new Map<string, MarkdownFrame>(
+    nonDeletedElements
+      .filter(isFrameElement)
+      .sort(compareElementsByPosition)
+      .map((frame, index) => [
+        frame.id,
+        {
+          frame,
+          title: normalizeInlineText(frame.name || "") || `Frame ${index + 1}`,
+          steps: [],
+        },
+      ]),
+  );
+  for (const { element } of orderedNodes) {
+    if (element.frameId) {
+      frames
+        .get(element.frameId)
+        ?.steps.push({ element, name: displayNames.get(element.id)! });
+    }
+  }
   const swimlaneLabelTitles = getSwimlaneLabelTitles(nonDeletedElements);
   const freeTextBlocks = getFreeTextBlocks(nonDeletedElements);
   const emittedSectionIds = new Set<string>();
@@ -717,7 +734,12 @@ export const exportProcessDiagramToMarkdown = ({
 
   const emitNode = (node: ProcessNode, depth: number) => {
     const indent = "  ".repeat(depth);
-    const section = getNodeSection(node, elementsMap, swimlaneLabelTitles);
+    const section = getNodeSection(
+      node,
+      elementsMap,
+      swimlaneLabelTitles,
+      frames,
+    );
     if (section && !emittedSectionIds.has(section.id)) {
       if (depth === 0) {
         ensureBlankLine(lines);
@@ -867,5 +889,12 @@ export const exportProcessDiagramToMarkdown = ({
     nextTextBlockIndex++;
   }
 
+  if (frames.size) {
+    ensureBlankLine(lines);
+    lines.push("## Frame-Übersicht");
+    for (const frame of frames.values()) {
+      lines.push("", ...frameMarkdown(frame));
+    }
+  }
   return lines.join("\n");
 };

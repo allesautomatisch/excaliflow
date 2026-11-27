@@ -4,6 +4,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 
 ## ROI frames
 
+- [x] Include frames and their steps in Markdown exports and report assumptions, annual costs, and step estimates for enabled ROI frames.
 - [x] Render saved SVG views with German labels and amounts by default. Label the ROI count in the editor and SVG as steps.
 - [x] Count nodes with no saved effort at zero cost and remove the example-effort note from the editor and SVG.
 - [x] Include recurring annual costs in the automation legend in the editor and SVG.

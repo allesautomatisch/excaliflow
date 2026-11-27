@@ -245,6 +245,61 @@ describe("exportProcessDiagramToMarkdown", () => {
     - Fallback`);
   });
 
+  it("exports empty frames and annual ROI with signed per-step overrides from actual frame members", () => {
+    const frame = baseElement("roi", "frame", {
+      customData: {
+        roiEnabled: true,
+        roiSettings: { investment: 500, timeSaving: 50 },
+      },
+    });
+    const [step, label] = node("a", "Rechnung | prüfen", 20, 20);
+    const [second, secondLabel] = node("b", "Freigabe", 40, 40);
+    const elements = [
+      frame,
+      baseElement("empty", "frame", { y: 300, name: "Archiv" }),
+      {
+        ...step,
+        frameId: frame.id,
+        customData: {
+          roiEffort: { minutes: 60, extraCost: 10, interval: "month" },
+          roiTimeSaving: -50,
+        },
+      },
+      label,
+      { ...second, frameId: frame.id },
+      secondLabel,
+      ...node("outside", "Versand", 25, 25),
+      baseElement("deleted", "rectangle", {
+        frameId: frame.id,
+        isDeleted: true,
+      }),
+    ];
+    const exportText = (scene: ExcalidrawElement[]) =>
+      exportProcessDiagramToMarkdown({ elements: scene }).replace(
+        /\u00a0/g,
+        " ",
+      );
+    const md = exportText(elements);
+    const overview = md.split("## Frame-Übersicht")[1];
+    expect(overview).toContain("### Frame 1 (2 Schritte)");
+    expect(overview).toContain("Einmalige Einrichtung: 500 €");
+    expect(overview).toContain("| Ist-Zustand | 840 € | 840 € |");
+    expect(overview).toContain("| Mit Automation | 1.700 € | 1.200 € |");
+    expect(overview).toContain("| Ersparnis | -860 € | -360 € |");
+    expect(overview).toContain(
+      "| Rechnung \\| prüfen | 60 min | 10 € | Monat | -50 % (Schritt) |",
+    );
+    expect(overview).toContain(
+      "| Freigabe | 0 min | 0 € | Durchlauf | 50 % (Frame) |",
+    );
+    expect(overview).toMatch(/### Archiv \(0 Schritte\)$/);
+    expect(overview).not.toContain("Versand");
+    expect(exportText([...elements].reverse())).toBe(md);
+    const zero = exportText([{ ...frame, customData: { roiEnabled: true } }]);
+    expect(zero).toContain("| Ist-Zustand | 0 € | 0 € |");
+    expect(zero).not.toContain("Mit Automation");
+  });
+
   it("exports separated flows, frame headings, and swimlane lane headings from the markdown fixture", () => {
     const fixture = JSON.parse(
       readFileSync(
@@ -296,7 +351,19 @@ Erläuterung 2: Lorem Ipsum
 - Step 2
 
 # Lane 3
-- Und in Lane 3`);
+- Und in Lane 3
+
+## Frame-Übersicht
+
+### Sektion 2 (2 Schritte)
+
+- Hier gehts weiter
+- Richtig gut
+
+### Sektion 1 (2 Schritte)
+
+- Flow3
+- Schritt 2`);
   });
 });
 

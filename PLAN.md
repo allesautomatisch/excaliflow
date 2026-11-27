@@ -24,6 +24,7 @@
 
 ## ROI frames
 
+- German Markdown exports include a frame overview with its assigned steps, including unnamed and empty frames. With ROI enabled, show the same assumptions and comparison as the chart, first-year and recurring costs, savings, and effort and effective savings for each step.
 - SVG exports of a drawing or a selected ROI frame include the visible cost chart and expand to fit it. Saved SVG views use the same renderer with German labels and currency formatting by default.
 - Flowchart nodes display explicitly saved effort in their lower-left corner, with a slash before the interval and hours:minutes for durations over 60 minutes. Show an explicit node savings percentage in parentheses.
 - Drag the ROI chart by its header to place it freely relative to the frame or snap it to matching edges and the 12-unit outside gap. The saved placement also positions the SVG chart.

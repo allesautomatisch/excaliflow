@@ -1,10 +1,11 @@
+import { showsAutomationCosts } from "./flowchartRoi";
 import { t } from "./i18n";
 
 import type { calculateFrameRoi, RoiSettings } from "./flowchartRoi";
 
 export const roiChartData = (
   totals: ReturnType<typeof calculateFrameRoi>,
-  { investment, timeSaving }: RoiSettings,
+  settings: RoiSettings,
   euro: Intl.NumberFormat,
 ) => {
   const { currentMonthly, futureMonthly } = totals;
@@ -17,11 +18,11 @@ export const roiChartData = (
       legendSuffix: "",
     },
   ];
-  if (investment !== 0 || timeSaving !== 0) {
+  if (showsAutomationCosts(settings)) {
     series.push({
       name: t("roi.future"),
       color: "#00996e",
-      start: investment,
+      start: settings.investment,
       monthly: futureMonthly,
       legendSuffix: t("roi.annualCost", {
         amount: euro.format(futureMonthly * 12),
