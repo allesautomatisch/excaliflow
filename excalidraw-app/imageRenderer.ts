@@ -12,6 +12,8 @@ import {
   restoreElements,
 } from "@excalidraw/excalidraw/data/restore";
 
+import { germanLang, setLanguage } from "@excalidraw/excalidraw/i18n";
+
 import type {
   BinaryFileMetadata,
   BinaryFiles,
@@ -45,6 +47,9 @@ export async function renderFlowImage(
       processName: input.name || scene.appState?.name,
     });
     return encodeBlob(new Blob([markdown], { type: "text/markdown" }));
+  }
+  if (input.format === "svg") {
+    await setLanguage(germanLang);
   }
   const state = {
     ...restoreAppState(scene.appState, null),

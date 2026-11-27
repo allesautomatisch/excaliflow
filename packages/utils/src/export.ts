@@ -205,7 +205,7 @@ export const exportToClipboard = async (
 ) => {
   if (opts.type === "svg") {
     const svg = await exportToSvg(opts);
-    await copyTextToSystemClipboard(svg.outerHTML);
+    await copyTextToSystemClipboard(new XMLSerializer().serializeToString(svg));
   } else if (opts.type === "png") {
     await copyBlobToClipboardAsPng(exportToBlob(opts));
   } else if (opts.type === "json") {

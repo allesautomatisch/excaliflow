@@ -465,7 +465,7 @@ const FrameRoiCard = ({
       >
         <strong>{t("roi.title")}</strong>
         <span>
-          {t(totals.nodes === 1 ? "roi.oneNode" : "roi.nodes", {
+          {t(totals.nodes === 1 ? "roi.oneStep" : "roi.steps", {
             count: totals.nodes,
           })}
         </span>

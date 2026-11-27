@@ -409,8 +409,12 @@ const renderElementToSvg = (
         foreignObject.style.width = `${element.width}px`;
         foreignObject.style.height = `${element.height}px`;
         foreignObject.style.border = "none";
-        const div = foreignObject.ownerDocument.createElementNS(SVG_NS, "div");
-        div.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+        const div = foreignObject.ownerDocument.createElement("div");
+        div.setAttributeNS(
+          "http://www.w3.org/2000/xmlns/",
+          "xmlns",
+          div.namespaceURI!,
+        );
         div.style.width = "100%";
         div.style.height = "100%";
         const iframe = div.ownerDocument.createElement("iframe");

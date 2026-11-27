@@ -18,6 +18,8 @@ export type TranslationKeys = NestedKeyOf<typeof fallbackLangData>;
 
 export const defaultLang = { code: "en", label: "English" };
 
+export const germanLang = { code: "de-DE", label: "Deutsch" };
+
 export const languages: Language[] = [
   defaultLang,
   ...[
@@ -25,7 +27,7 @@ export const languages: Language[] = [
     { code: "bg-BG", label: "Български" },
     { code: "ca-ES", label: "Català" },
     { code: "cs-CZ", label: "Česky" },
-    { code: "de-DE", label: "Deutsch" },
+    germanLang,
     { code: "el-GR", label: "Ελληνικά" },
     { code: "es-ES", label: "Español" },
     { code: "eu-ES", label: "Euskara" },

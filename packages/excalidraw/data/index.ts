@@ -92,6 +92,14 @@ export const prepareElementsForExport = (
   };
 };
 
+const svgToBlob = (svg: SVGSVGElement) =>
+  new Blob(
+    [SVG_DOCUMENT_PREAMBLE, new XMLSerializer().serializeToString(svg)],
+    {
+      type: MIME_TYPES.svg,
+    },
+  );
+
 export const exportCanvas = async (
   type: Omit<ExportType, "backend">,
   elements: ExportedElements,
@@ -133,24 +141,17 @@ export const exportCanvas = async (
     );
 
     if (type === "svg") {
-      return fileSave(
-        svgPromise.then((svg) => {
-          // adding SVG preamble so that older software parse the SVG file
-          // properly
-          return new Blob([SVG_DOCUMENT_PREAMBLE + svg.outerHTML], {
-            type: MIME_TYPES.svg,
-          });
-        }),
-        {
-          description: "Export to SVG",
-          name,
-          extension: appState.exportEmbedScene ? "excalidraw.svg" : "svg",
-          mimeTypes: [IMAGE_MIME_TYPES.svg],
-          fileHandle,
-        },
-      );
+      return fileSave(svgPromise.then(svgToBlob), {
+        description: "Export to SVG",
+        name,
+        extension: appState.exportEmbedScene ? "excalidraw.svg" : "svg",
+        mimeTypes: [IMAGE_MIME_TYPES.svg],
+        fileHandle,
+      });
     } else if (type === "clipboard-svg") {
-      const svg = await svgPromise.then((svg) => svg.outerHTML);
+      const svg = await svgPromise.then((svg) =>
+        new XMLSerializer().serializeToString(svg),
+      );
       try {
         await copyTextToSystemClipboard(svg);
       } catch (e) {
@@ -236,9 +237,7 @@ export const exportImageBlob = async (
       files,
       { exportingFrame },
     );
-    return new Blob([SVG_DOCUMENT_PREAMBLE + svg.outerHTML], {
-      type: MIME_TYPES.svg,
-    });
+    return svgToBlob(svg);
   }
   const tempCanvas = exportToCanvas(elements, appState, files, {
     exportBackground,

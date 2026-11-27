@@ -372,7 +372,7 @@ export const exportToSvg = async (
   const svgRoot = document.createElementNS(SVG_NS, "svg");
 
   svgRoot.setAttribute("version", "1.1");
-  svgRoot.setAttribute("xmlns", SVG_NS);
+  svgRoot.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", SVG_NS);
   svgRoot.setAttribute("viewBox", `0 0 ${width} ${height}`);
   svgRoot.setAttribute("width", `${width * exportScale}`);
   svgRoot.setAttribute("height", `${height * exportScale}`);

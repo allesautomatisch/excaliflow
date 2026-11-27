@@ -70,7 +70,7 @@ export const renderRoiCardSvg = (
     svg(
       "text",
       { x: right, y: 23, "text-anchor": "end" },
-      t(totals.nodes === 1 ? "roi.oneNode" : "roi.nodes", {
+      t(totals.nodes === 1 ? "roi.oneStep" : "roi.steps", {
         count: totals.nodes,
       }),
     ),
