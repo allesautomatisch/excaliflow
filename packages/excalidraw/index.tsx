@@ -64,6 +64,8 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
     isDrawingChanged,
     backendProjectName,
     onLoadDrawing,
+    onLoadLocalDrawing,
+    onSaveShortcut,
     onNewDrawing,
   } = props;
 
@@ -159,6 +161,8 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
           getLoadDialogProjects={getLoadDialogProjects}
           defaultLoadDialogProjectId={defaultLoadDialogProjectId}
           onLoadDrawing={onLoadDrawing}
+          onLoadLocalDrawing={onLoadLocalDrawing}
+          onSaveShortcut={onSaveShortcut}
           isDrawingChanged={isDrawingChanged}
           backendProjectName={backendProjectName}
           onNewDrawing={onNewDrawing}

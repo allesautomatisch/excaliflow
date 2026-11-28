@@ -39,6 +39,7 @@
 
 ## Flow Backend Project Persistence
 
+- Ctrl+S and Cmd+S save a loaded named Flow directly to its existing backend name and project using its original encryption key.
 - Drawings saved to the Laravel Flow backend can be assigned to an existing project or to no project (`null`).
 - Clipboard and imported images referenced by a backend drawing are encrypted in the browser with the drawing key, stored as opaque binary files by the Laravel backend, and restored when the drawing is opened by slug, share link, or the load dialog.
 - Backend file storage defaults to Laravel's private local disk and can be moved to another configured filesystem (such as S3) through environment configuration without changing Excaliflow.

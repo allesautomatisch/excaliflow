@@ -643,6 +643,9 @@ export interface ExcalidrawProps {
     }>,
   ) => void;
   onLoadDrawing?: (drawing: LoadDialogDrawing) => void | Promise<void>;
+  onLoadLocalDrawing?: () => void;
+  /** Return true when the host handles the save shortcut. */
+  onSaveShortcut?: () => boolean;
   isDrawingChanged?: boolean;
   backendProjectName?: string | null;
   onNewDrawing?: () => void;

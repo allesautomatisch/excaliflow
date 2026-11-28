@@ -193,6 +193,29 @@ const getBackendProjectId = (projectId?: string | number | null) => {
   return normalizedProjectId || null;
 };
 
+type BackendSaveTarget = {
+  name: string;
+  projectId: string | null;
+  encryptionKey: string;
+};
+
+const getBackendSaveTarget = (
+  drawing?: Pick<
+    BackendDrawingListItem,
+    "name" | "project_id" | "encryption_key"
+  > | null,
+): BackendSaveTarget | undefined => {
+  const name = drawing?.name?.trim();
+  const encryptionKey = drawing?.encryption_key?.trim();
+  if (name && encryptionKey) {
+    return {
+      name,
+      projectId: getBackendProjectId(drawing?.project_id),
+      encryptionKey,
+    };
+  }
+};
+
 if (BPD_FEATURES_ENABLED) {
   setFeatureFlag("BPD_FEATURES", true);
 }
@@ -434,6 +457,14 @@ const initializeScene = async (opts: {
           drawingFromPath.id,
           drawingFromPath.encryption_key,
         );
+        if (!imported.elements) {
+          return {
+            scene: {
+              appState: { errorMessage: t("alerts.importBackendFailed") },
+            },
+            isExternalScene: false,
+          };
+        }
         importedAppState = imported.appState;
         importedElements = imported.elements;
       }
@@ -580,9 +611,14 @@ const ExcalidrawWrapper = () => {
   const [excalidrawAPI, excalidrawRefCallback] =
     useCallbackRefState<ExcalidrawImperativeAPI>();
 
-  const webmcpDrawingRef = useRef({
+  const webmcpDrawingRef = useRef<{
+    session: string;
+    backendId: string | null;
+    loading: boolean;
+    saveTarget?: BackendSaveTarget;
+  }>({
     session: randomId(),
-    backendId: null as string | null,
+    backendId: null,
     loading: true,
   });
   useEffect(() => {
@@ -801,6 +837,7 @@ const ExcalidrawWrapper = () => {
           ? data.id ?? null
           : data.backendDrawing?.id ?? null,
         loading: false,
+        saveTarget: getBackendSaveTarget(data.backendDrawing),
       };
       if (data.backendDrawing || data.isExternalScene) {
         setCurrentProjectFromDrawing(data.backendDrawing ?? {});
@@ -840,6 +877,7 @@ const ExcalidrawWrapper = () => {
               ? data.id ?? null
               : data.backendDrawing?.id ?? null,
             loading: false,
+            saveTarget: getBackendSaveTarget(data.backendDrawing),
           };
           if (data.backendDrawing || data.isExternalScene) {
             setCurrentProjectFromDrawing(data.backendDrawing ?? {});
@@ -1009,7 +1047,9 @@ const ExcalidrawWrapper = () => {
   ) => {
     updateWindowTitle(appState.name);
 
-    const elementsHash = hashElementsVersion(elements);
+    const elementsHash = hashElementsVersion(
+      excalidrawAPI?.getSceneElements() ?? elements,
+    );
     if (savedDrawingHashRef.current === null) {
       savedDrawingHashRef.current = elementsHash;
       setIsDrawingChanged(false);
@@ -1072,6 +1112,7 @@ const ExcalidrawWrapper = () => {
   );
   const [isDrawingChanged, setIsDrawingChanged] = useState(false);
   const savedDrawingHashRef = useRef<number | null>(null);
+  const savingToBackend = useRef(false);
 
   useEffect(() => {
     setBackendSaveProjectId(currentBackendProjectId ?? null);
@@ -1129,20 +1170,35 @@ const ExcalidrawWrapper = () => {
     exportedElements: readonly NonDeletedExcalidrawElement[],
     appState: Partial<AppState>,
     files: BinaryFiles,
-    drawingNameOverride?: string | null,
-    projectIdOverride?: string | null,
+    {
+      drawingName: drawingNameOverride,
+      projectId,
+      quickSave = false,
+    }: {
+      drawingName?: string | null;
+      projectId: string | null;
+      quickSave?: boolean;
+    },
   ) => {
-    if (exportedElements.length === 0) {
+    if (savingToBackend.current) {
+      return;
+    }
+    if (!quickSave && exportedElements.length === 0) {
       throw new Error(t("alerts.cannotExportEmptyCanvas"));
     }
+    const drawing = webmcpDrawingRef.current;
+    const savedHash = hashElementsVersion(exportedElements);
+    savingToBackend.current = true;
     try {
       const drawingName =
         (drawingNameOverride ?? appState.name ?? "").trim() || null;
+      const saveTarget = drawing.saveTarget;
 
-      const { id, path, errorMessage } = await saveToBackend(
+      const { id, path, encryptionKey, errorMessage } = await saveToBackend(
         exportedElements,
         {
           ...appState,
+          ...(quickSave ? { name: drawingName } : {}),
           viewBackgroundColor: appState.exportBackground
             ? appState.viewBackgroundColor
             : getDefaultAppState().viewBackgroundColor,
@@ -1150,34 +1206,55 @@ const ExcalidrawWrapper = () => {
         files,
         {
           drawingName,
-          projectId: projectIdOverride,
+          projectId,
+          encryptionKey:
+            saveTarget?.name === drawingName &&
+            saveTarget.projectId === projectId
+              ? saveTarget.encryptionKey
+              : undefined,
           persistEncryptionKey: true,
           invalidateImageCache: true,
         },
       );
 
+      if (webmcpDrawingRef.current !== drawing) {
+        return;
+      }
       if (errorMessage) {
         throw new Error(errorMessage);
       }
 
       if (id) {
-        // Saving establishes the backend association even after a native file
-        // import, which otherwise deliberately hides the previous backend ID.
-        webmcpDrawingRef.current = {
-          ...webmcpDrawingRef.current,
-          session: randomId(),
-          backendId: id,
-        };
-        setDrawingAsSaved(exportedElements);
-        updateBrowserRoute(path ?? null, true);
-        setCurrentBackendProjectId(projectIdOverride ?? null);
-        setCurrentBackendProjectName(
-          resolveBackendProjectName(projectIdOverride ?? null) ??
-            (projectIdOverride === currentBackendProjectId
-              ? currentBackendProjectName
-              : null),
+        savedDrawingHashRef.current = savedHash;
+        setIsDrawingChanged(
+          excalidrawAPI
+            ? hashElementsVersion(excalidrawAPI.getSceneElements()) !==
+                savedHash
+            : false,
         );
-        setBackendDrawingName(null);
+        if (!quickSave) {
+          webmcpDrawingRef.current = {
+            session: randomId(),
+            backendId: id,
+            loading: false,
+            saveTarget:
+              drawingName && encryptionKey
+                ? { name: drawingName, projectId, encryptionKey }
+                : undefined,
+          };
+          setCurrentBackendProjectId(projectId);
+          setCurrentBackendProjectName(
+            resolveBackendProjectName(projectId) ??
+              (projectId === currentBackendProjectId
+                ? currentBackendProjectName
+                : null),
+          );
+          setBackendDrawingName(null);
+          excalidrawAPI?.updateScene({ appState: { openDialog: null } });
+        }
+        if (path || !quickSave) {
+          updateBrowserRoute(path ?? null, true);
+        }
         excalidrawAPI?.setToast({
           message: drawingName
             ? t("toast.fileSavedToFilename").replace(
@@ -1186,12 +1263,9 @@ const ExcalidrawWrapper = () => {
               )
             : t("toast.fileSaved"),
         });
-        excalidrawAPI?.updateScene({
-          appState: { openDialog: null },
-        });
       }
     } catch (error: any) {
-      if (error.name !== "AbortError") {
+      if (error.name !== "AbortError" && webmcpDrawingRef.current === drawing) {
         const { width, height } = appState;
         console.error(error, {
           width,
@@ -1200,7 +1274,34 @@ const ExcalidrawWrapper = () => {
         });
         throw new Error(error.message);
       }
+    } finally {
+      savingToBackend.current = false;
     }
+  };
+
+  const onSaveShortcut = () => {
+    if (!excalidrawAPI) {
+      return false;
+    }
+    const { loading, saveTarget } = webmcpDrawingRef.current;
+    const appState = excalidrawAPI.getAppState();
+    if (loading || appState.isLoading) {
+      return true;
+    }
+    if (!saveTarget) {
+      return false;
+    }
+    void onSaveToConfiguredBackend(
+      excalidrawAPI.getSceneElements(),
+      appState,
+      excalidrawAPI.getFiles(),
+      {
+        drawingName: saveTarget.name,
+        projectId: saveTarget.projectId,
+        quickSave: true,
+      },
+    ).catch((error: Error) => setErrorMessage(error.message));
+    return true;
   };
 
   const onBackendDrawingNameChange = (nextName: string) => {
@@ -1259,6 +1360,7 @@ const ExcalidrawWrapper = () => {
         return;
       }
 
+      const previousDrawing = webmcpDrawingRef.current;
       webmcpDrawingRef.current = {
         session: randomId(),
         backendId: null,
@@ -1270,6 +1372,9 @@ const ExcalidrawWrapper = () => {
           await importFromBackend(drawing.id, encryptionKey);
         if (webmcpDrawingRef.current !== loadingWebmcpDrawing) {
           return;
+        }
+        if (!elements) {
+          throw new Error(t("alerts.importBackendFailed"));
         }
         const restoredElements = restoreElements(elements, null, {
           repairBindings: true,
@@ -1294,6 +1399,7 @@ const ExcalidrawWrapper = () => {
         setDrawingAsSaved(restoredElements);
 
         loadingWebmcpDrawing.backendId = drawing.id;
+        loadingWebmcpDrawing.saveTarget = getBackendSaveTarget(drawing);
         loadingWebmcpDrawing.loading = false;
         excalidrawAPI.updateScene({
           elements: restoredElements,
@@ -1325,6 +1431,9 @@ const ExcalidrawWrapper = () => {
         }
       } catch (error: any) {
         if (webmcpDrawingRef.current === loadingWebmcpDrawing) {
+          if (loadingWebmcpDrawing.loading) {
+            webmcpDrawingRef.current = previousDrawing;
+          }
           setErrorMessage(error.message || t("alerts.importBackendFailed"));
         }
       } finally {
@@ -1542,8 +1651,10 @@ const ExcalidrawWrapper = () => {
                           exportedElements,
                           exportedAppState,
                           exportedFiles,
-                          backendDrawingName,
-                          backendSaveProjectId,
+                          {
+                            drawingName: backendDrawingName,
+                            projectId: backendSaveProjectId,
+                          },
                         );
                       } catch (error: any) {
                         setErrorMessage(error.message);
@@ -1581,6 +1692,8 @@ const ExcalidrawWrapper = () => {
         backendProjectName={currentProjectName}
         isDrawingChanged={isDrawingChanged}
         onLoadDrawing={onLoadDrawing}
+        onLoadLocalDrawing={onNewDrawing}
+        onSaveShortcut={onSaveShortcut}
         onNewDrawing={onNewDrawing}
       >
         <DefaultSidebar.Trigger style={{ display: "none" }} />

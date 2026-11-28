@@ -168,6 +168,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 - [x] Group the load dialog project menu with ordered root projects and a hover/click/keyboard-accessible `Kunden` submenu
 - [x] Reduce phone load dialog margins and show only drawing names and compact timestamps in the rows.
 - [x] Persist encrypted clipboard/imported images with Flow backend drawings and restore them on load
+- [x] Save loaded named Flows directly to their existing backend name and project with Ctrl+S or Cmd+S.
 
 ## QoL
 

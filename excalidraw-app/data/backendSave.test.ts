@@ -76,6 +76,41 @@ it("does not invalidate images for share-link saves", async () => {
   expect(fetchSpy).toHaveBeenCalledTimes(1);
 });
 
+it("reuses the loaded drawing key for a backend update", async () => {
+  const encryptionKey = "AAAAAAAAAAAAAAAAAAAAAA";
+  const fetchSpy = vi
+    .spyOn(window, "fetch")
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: "saved-flow" }), { status: 200 }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+  const result = await saveToBackend(
+    elements,
+    getDefaultAppState(),
+    {},
+    {
+      drawingName: "Original Flow",
+      projectId: "123",
+      encryptionKey,
+      persistEncryptionKey: true,
+      invalidateImageCache: true,
+    },
+  );
+
+  expect(result).toMatchObject({ id: "saved-flow", encryptionKey });
+  const [url, request] = fetchSpy.mock.calls[0];
+  const params = new URL(url.toString()).searchParams;
+  expect(params.get("name")).toBe("Original Flow");
+  expect(params.get("project_id")).toBe("123");
+  expect(request?.headers).toEqual({ "X-Drawing-Key": encryptionKey });
+  const { data } = await decompressData(
+    new Uint8Array(request?.body as ArrayBuffer),
+    { decryptionKey: encryptionKey },
+  );
+  expect(JSON.parse(new TextDecoder().decode(data)).elements).toHaveLength(1);
+});
+
 it("reports save completion failure", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(window, "fetch")

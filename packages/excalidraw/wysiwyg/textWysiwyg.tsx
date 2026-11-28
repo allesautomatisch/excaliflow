@@ -52,6 +52,7 @@ import type {
 } from "@excalidraw/element/types";
 
 import { actionSaveToActiveFile } from "../actions";
+import { isSaveShortcut } from "../actions/actionExport";
 
 import {
   parseClipboard,
@@ -472,10 +473,16 @@ export const textWysiwyg = ({
       event.preventDefault();
       submitKey = KEYS.ESCAPE;
       handleSubmit();
-    } else if (actionSaveToActiveFile.keyTest(event)) {
+    } else if (isSaveShortcut(event, !!app.props.onSaveShortcut)) {
       event.preventDefault();
+      event.stopPropagation();
       handleSubmit();
-      app.actionManager.executeAction(actionSaveToActiveFile);
+      if (
+        !app.props.onSaveShortcut?.() &&
+        actionSaveToActiveFile.keyTest(event)
+      ) {
+        app.actionManager.executeAction(actionSaveToActiveFile);
+      }
     } else if (event.key === KEYS.ENTER) {
       if (event.isComposing || event.keyCode === 229) {
         return;

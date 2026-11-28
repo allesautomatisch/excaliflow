@@ -348,6 +348,7 @@ import { actionToggleHandTool, zoomToFit } from "../actions/actionCanvas";
 import { actionPaste } from "../actions/actionClipboard";
 import { actionCopyElementLink } from "../actions/actionElementLink";
 import { actionUnlockAllElements } from "../actions/actionElementLock";
+import { isSaveShortcut } from "../actions/actionExport";
 
 import {
   actionRemoveAllElementsFromFrame,
@@ -5921,6 +5922,17 @@ class App extends React.Component<AppProps, AppState> {
         } else {
           maybeHandleArrowPointlikeDrag({ app: this, event });
         }
+      }
+
+      if (
+        !this.state.viewModeEnabled &&
+        this.props.onSaveShortcut &&
+        isSaveShortcut(event, true) &&
+        this.props.onSaveShortcut()
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
       }
 
       if (this.actionManager.handleKeyDown(event)) {
@@ -12812,6 +12824,7 @@ class App extends React.Component<AppProps, AppState> {
             this.scene.getElementsIncludingDeleted(),
             fileHandle,
           );
+          this.props.onLoadLocalDrawing?.();
           this.syncActionResult({
             ...scene,
             appState: {
@@ -12965,6 +12978,7 @@ class App extends React.Component<AppProps, AppState> {
           appState: undefined,
         });
 
+        this.props.onLoadLocalDrawing?.();
         this.setState({ isLoading: true });
         this.syncActionResult({
           ...ret.data,

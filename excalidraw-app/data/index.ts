@@ -570,11 +570,13 @@ export const saveToBackend = async (
   opts?: {
     drawingName?: string | null;
     projectId?: string | null;
+    encryptionKey?: string;
     persistEncryptionKey?: boolean;
     invalidateImageCache?: boolean;
   },
 ): Promise<SaveToBackendResult> => {
-  const encryptionKey = await resolveBackendEncryptionKey();
+  const encryptionKey =
+    opts?.encryptionKey ?? (await resolveBackendEncryptionKey());
 
   const scene = JSON.parse(
     serializeAsJSON(elements, appState, files, "database"),

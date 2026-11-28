@@ -152,6 +152,14 @@ export const actionChangeExportEmbedScene = register<
   ),
 });
 
+export const isSaveShortcut = (
+  event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey">,
+  allowControlKey = false,
+) =>
+  event.key.toLowerCase() === KEYS.S &&
+  (event[KEYS.CTRL_OR_CMD] || (allowControlKey && event.ctrlKey)) &&
+  !event.shiftKey;
+
 export const actionSaveToActiveFile = register({
   name: "saveToActiveFile",
   label: "buttons.save",
@@ -203,8 +211,7 @@ export const actionSaveToActiveFile = register({
       return { captureUpdate: CaptureUpdateAction.EVENTUALLY };
     }
   },
-  keyTest: (event) =>
-    event.key === KEYS.S && event[KEYS.CTRL_OR_CMD] && !event.shiftKey,
+  keyTest: (event) => isSaveShortcut(event),
 });
 
 export const actionSaveFileToDisk = register({
@@ -274,6 +281,7 @@ export const actionLoadScene = register({
         appState: loadedAppState,
         files,
       } = await loadFromJSON(appState, elements);
+      app.props.onLoadLocalDrawing?.();
       return {
         elements: loadedElements,
         appState: loadedAppState,
