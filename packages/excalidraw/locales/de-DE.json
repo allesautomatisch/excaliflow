@@ -1,5 +1,16 @@
 {
   "roi": {
+    "income": "Einnahmen",
+    "price": "Erlös je Abschluss (€)",
+    "conversion": "Anteil der Durchläufe mit Abschluss (%)",
+    "removeIncome": "Einnahmen entfernen",
+    "automationRuns": "Durchläufe mit Automation pro Monat",
+    "costAndRevenue": "Kosten und Umsatz über 12 Monate",
+    "revenueTitle": "Umsatz über 12 Monate",
+    "resultTitle": "Ergebnis über 12 Monate",
+    "amountMore": "({{amount}} mehr)",
+    "amountLess": "({{amount}} weniger)",
+    "resultHint": "Ergebnis = Umsatz abzüglich Prozesskosten und Einrichtung.",
     "frameDefault": "Frame-Annahme",
     "and": "und",
     "caption": {

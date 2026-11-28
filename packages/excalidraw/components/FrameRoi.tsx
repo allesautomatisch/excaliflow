@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   randomId,
@@ -11,6 +11,9 @@ import type { ExcalidrawElement } from "@excalidraw/element/types";
 
 import {
   defaultEffort,
+  defaultRevenue,
+  getNodeRevenue,
+  getAnnualResult,
   getNodeEffort,
   getNodeTimeSaving,
   getRoiCards,
@@ -26,9 +29,11 @@ import "./FrameRoi.scss";
 
 import type {
   NodeEffort,
+  NodeRevenue,
   RoiSettings,
   calculateFrameRoi,
 } from "../flowchartRoi";
+import type { ChartMetric } from "../roiChartData";
 import type { RoiCardPlacement } from "../roiCardPlacement";
 import type { AppState } from "../types";
 
@@ -93,6 +98,7 @@ const effortIntervals = ["run", "day", "month"] as const;
 export type RoiShortcutField = "minutes" | "timeSaving";
 export type NodeRoiChanges = {
   roiEffort?: NodeEffort;
+  roiRevenue?: NodeRevenue | null;
   roiTimeSaving?: number | null;
 };
 
@@ -204,6 +210,69 @@ export const NodeRoiQuickEditor = ({
   );
 };
 
+export const NodeRevenueEditor = ({
+  node,
+  onChange,
+}: {
+  node: ExcalidrawElement;
+  onChange: (revenue: NodeRevenue | null) => void;
+}) => {
+  const configured = getNodeRevenue(node);
+  const revenue = configured ?? defaultRevenue;
+  return (
+    <details
+      className="roi-effort roi-controls"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") {
+          event.stopPropagation();
+        }
+      }}
+    >
+      <summary>
+        <strong>{t("roi.income")}</strong>
+      </summary>
+      <div className="roi-revenue-fields">
+        <span />
+        <strong>{t("roi.current")}</strong>
+        <strong>{t("roi.future")}</strong>
+        {(["price", "conversion"] as const).map((key) => {
+          const override =
+            key === "price" ? "automationPrice" : "automationConversion";
+          const label = t(`roi.${key}`);
+          const max = key === "conversion" ? 100 : undefined;
+          return (
+            <Fragment key={key}>
+              <span>{label}</span>
+              <NumberField
+                label={`${label} · ${t("roi.current")}`}
+                max={max}
+                value={revenue[key]}
+                onClear={() =>
+                  onChange({ ...revenue, [key]: defaultRevenue[key] })
+                }
+                onChange={(v) => onChange({ ...revenue, [key]: v })}
+              />
+              <NumberField
+                label={`${label} · ${t("roi.future")}`}
+                max={max}
+                value={revenue[override]}
+                placeholder={String(revenue[key])}
+                onClear={() => onChange({ ...revenue, [override]: null })}
+                onChange={(v) => onChange({ ...revenue, [override]: v })}
+              />
+            </Fragment>
+          );
+        })}
+      </div>
+      {configured && (
+        <button type="button" onClick={() => onChange(null)}>
+          {t("roi.removeIncome")}
+        </button>
+      )}
+    </details>
+  );
+};
+
 export const NodeEffortEditor = ({
   node,
   onTimeSavingChange,
@@ -287,6 +356,7 @@ export const NodeEffortEditor = ({
 const settingsFields = [
   "hourlyRate",
   "runs",
+  "automationRuns",
   "workdays",
   "investment",
   "timeSaving",
@@ -295,20 +365,14 @@ const settingsFields = [
 const RoiChart = ({
   totals,
   settings,
+  euro,
+  metric = "cost",
 }: {
   totals: ReturnType<typeof calculateFrameRoi>;
   settings: RoiSettings;
+  euro: Intl.NumberFormat;
+  metric?: ChartMetric;
 }) => {
-  const { langCode } = useI18n();
-  const euro = useMemo(
-    () =>
-      new Intl.NumberFormat(langCode.startsWith("__") ? "en" : langCode, {
-        style: "currency",
-        currency: "EUR",
-        maximumFractionDigits: 0,
-      }),
-    [langCode],
-  );
   const [gradientId] = useState(randomId);
   const [month, setMonth] = useState<number | null>(null);
   const { ceiling, ticks, series } = roiChartData(
@@ -316,6 +380,7 @@ const RoiChart = ({
     settings,
     euro,
     month,
+    metric,
   );
   const left = 3;
   const right = 349;
@@ -344,7 +409,9 @@ const RoiChart = ({
         <svg
           viewBox="0 0 352 136"
           role="img"
-          aria-label={t("roi.chart")}
+          aria-label={t(
+            metric === "revenue" ? "roi.revenueTitle" : "roi.chart",
+          )}
           onPointerLeave={() => setMonth(null)}
           onPointerMove={(event) => {
             const bounds = event.currentTarget.getBoundingClientRect();
@@ -514,6 +581,17 @@ const FrameRoiCard = ({
     appState,
   );
   const movable = !frame.locked && !appState.viewModeEnabled;
+  const { langCode } = useI18n();
+  const euro = useMemo(
+    () =>
+      new Intl.NumberFormat(langCode.startsWith("__") ? "en" : langCode, {
+        style: "currency",
+        currency: "EUR",
+        maximumFractionDigits: 0,
+      }),
+    [langCode],
+  );
+  const result = getAnnualResult(totals, settings);
   const cancelDrag = () => {
     drag.current = null;
     setPreview(null);
@@ -551,7 +629,7 @@ const FrameRoiCard = ({
   return (
     <section
       ref={section}
-      aria-label={t("roi.chart")}
+      aria-label={t(totals.hasRevenue ? "roi.costAndRevenue" : "roi.chart")}
       className="roi-card roi-controls"
       onKeyDown={(event) => event.stopPropagation()}
       style={{
@@ -592,7 +670,27 @@ const FrameRoiCard = ({
           })}
         </span>
       </header>
-      <RoiChart totals={totals} settings={settings} />
+      <RoiChart totals={totals} settings={settings} euro={euro} />
+      {totals.hasRevenue && (
+        <>
+          <h4>{t("roi.revenueTitle")}</h4>
+          <RoiChart
+            totals={totals}
+            settings={settings}
+            euro={euro}
+            metric="revenue"
+          />
+          <div className="roi-result" title={t("roi.resultHint")}>
+            <strong>{t("roi.resultTitle")}</strong>
+            <span>
+              {t("roi.current")} <b>{euro.format(result.current)}</b>
+            </span>
+            <span>
+              {t("roi.future")} <b>{euro.format(result.future)}</b>
+            </span>
+          </div>
+        </>
+      )}
       {!appState.viewModeEnabled && !frame.locked && (
         <details>
           <summary>{t("roi.settings")}</summary>
@@ -602,6 +700,15 @@ const FrameRoiCard = ({
               <NumberField
                 label={t(`roi.${key}`)}
                 value={settings[key]}
+                placeholder={
+                  key === "automationRuns" ? String(settings.runs) : undefined
+                }
+                onClear={
+                  key === "automationRuns"
+                    ? () =>
+                        onChange(frame, { ...settings, automationRuns: null })
+                    : undefined
+                }
                 allowNegative={key === "timeSaving"}
                 max={key === "timeSaving" ? 100 : undefined}
                 onChange={(v) => onChange(frame, { ...settings, [key]: v })}

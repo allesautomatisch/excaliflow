@@ -1,6 +1,8 @@
 import {
   calculateFrameRoi,
   defaultEffort,
+  getAnnualResult,
+  getNodeRevenue,
   getNodeEffort,
   getNodeTimeSaving,
   getRoiSettings,
@@ -19,6 +21,9 @@ const money = new Intl.NumberFormat("de-DE", {
 });
 const number = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 12 });
 const intervals = { run: "Durchlauf", day: "Arbeitstag", month: "Monat" };
+
+const escapeCell = (name: string) =>
+  name.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 
 export type MarkdownFrame = {
   frame: ExcalidrawFrameElement;
@@ -50,6 +55,13 @@ export const frameMarkdown = ({ frame, title, steps }: MarkdownFrame) => {
     "",
     `- Stundensatz: ${money.format(settings.hourlyRate)}`,
     `- Durchläufe pro Monat: ${number.format(settings.runs)}`,
+    ...(settings.automationRuns !== null
+      ? [
+          `- Durchläufe mit Automation pro Monat: ${number.format(
+            settings.automationRuns,
+          )}`,
+        ]
+      : []),
     `- Arbeitstage pro Monat: ${number.format(settings.workdays)}`,
     `- Einmalige Einrichtung: ${money.format(settings.investment)}`,
     `- Eingesparte Arbeitszeit (Frame): ${number.format(
@@ -74,6 +86,39 @@ export const frameMarkdown = ({ frame, title, steps }: MarkdownFrame) => {
       )} |`,
     );
   }
+  if (totals.hasRevenue) {
+    const result = getAnnualResult(totals, settings);
+    const currentRevenue = totals.currentRevenue * 12;
+    const futureRevenue = totals.futureRevenue * 12;
+    lines.push(
+      "",
+      "| Szenario | Umsatz pro Jahr | Ergebnis im ersten Jahr | Ergebnis pro Folgejahr |",
+      "| --- | ---: | ---: | ---: |",
+      `| Ist-Zustand | ${money.format(currentRevenue)} | ${money.format(
+        result.current,
+      )} | ${money.format(result.current)} |`,
+      `| Mit Automation | ${money.format(futureRevenue)} | ${money.format(
+        result.future,
+      )} | ${money.format(result.recurring)} |`,
+      "",
+      "| Einnahmenschritt | Erlös je Abschluss | Abschlussquote | Erlös mit Automation | Abschlussquote mit Automation |",
+      "| --- | ---: | ---: | ---: | ---: |",
+    );
+    for (const { element, name } of steps) {
+      const revenue = getNodeRevenue(element);
+      if (revenue) {
+        lines.push(
+          `| ${escapeCell(name)} | ${money.format(
+            revenue.price,
+          )} | ${number.format(revenue.conversion)} % | ${money.format(
+            revenue.automationPrice ?? revenue.price,
+          )} | ${number.format(
+            revenue.automationConversion ?? revenue.conversion,
+          )} % |`,
+        );
+      }
+    }
+  }
   if (count) {
     lines.push(
       "",
@@ -84,13 +129,12 @@ export const frameMarkdown = ({ frame, title, steps }: MarkdownFrame) => {
       const effort = getNodeEffort(element) ?? defaultEffort;
       const override = getNodeTimeSaving(element);
       const saving = number.format(override ?? settings.timeSaving);
-      const cell = name.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
       lines.push(
-        `| ${cell} | ${number.format(effort.minutes)} min | ${money.format(
-          effort.extraCost,
-        )} | ${intervals[effort.interval]} | ${saving} % (${
-          override === null ? "Frame" : "Schritt"
-        }) |`,
+        `| ${escapeCell(name)} | ${number.format(
+          effort.minutes,
+        )} min | ${money.format(effort.extraCost)} | ${
+          intervals[effort.interval]
+        } | ${saving} % (${override === null ? "Frame" : "Schritt"}) |`,
       );
     }
   }

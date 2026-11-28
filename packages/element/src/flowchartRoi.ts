@@ -16,7 +16,7 @@ export const defaultEffort: NodeEffort = {
   interval: "run",
 };
 
-export const defaultRoiSettings = {
+const numericSettings = {
   hourlyRate: 60,
   runs: 10,
   workdays: 20,
@@ -24,7 +24,26 @@ export const defaultRoiSettings = {
   timeSaving: 0,
 };
 
-export type RoiSettings = typeof defaultRoiSettings;
+export type RoiSettings = typeof numericSettings & {
+  automationRuns: number | null;
+};
+export const defaultRoiSettings: RoiSettings = {
+  ...numericSettings,
+  automationRuns: null,
+};
+
+export type NodeRevenue = {
+  price: number;
+  conversion: number;
+  automationPrice: number | null;
+  automationConversion: number | null;
+};
+export const defaultRevenue: NodeRevenue = {
+  price: 0,
+  conversion: 100,
+  automationPrice: null,
+  automationConversion: null,
+};
 
 const validNumber = (
   value: unknown,
@@ -51,10 +70,34 @@ export const getNodeTimeSaving = (node: ExcalidrawElement): number | null => {
   return validNumber(value, -Infinity, 100) ? value : null;
 };
 
+export const getNodeRevenue = (node: ExcalidrawElement): NodeRevenue | null => {
+  const revenue = node.customData?.roiRevenue;
+  if (
+    !revenue ||
+    !validNumber(revenue.price) ||
+    !validNumber(revenue.conversion, 0, 100)
+  ) {
+    return null;
+  }
+  return {
+    price: revenue.price,
+    conversion: revenue.conversion,
+    automationPrice: validNumber(revenue.automationPrice)
+      ? revenue.automationPrice
+      : null,
+    automationConversion: validNumber(revenue.automationConversion, 0, 100)
+      ? revenue.automationConversion
+      : null,
+  };
+};
+
 export const getRoiSettings = (frame: ExcalidrawElement): RoiSettings => {
   const settings = { ...defaultRoiSettings };
-  for (const key of Object.keys(settings) as (keyof RoiSettings)[]) {
-    const value = frame.customData?.roiSettings?.[key];
+  const stored = frame.customData?.roiSettings;
+  for (const key of Object.keys(
+    numericSettings,
+  ) as (keyof typeof numericSettings)[]) {
+    const value = stored?.[key];
     if (
       key === "timeSaving"
         ? validNumber(value, -Infinity, 100)
@@ -63,6 +106,9 @@ export const getRoiSettings = (frame: ExcalidrawElement): RoiSettings => {
       settings[key] = value;
     }
   }
+  settings.automationRuns = validNumber(stored?.automationRuns)
+    ? stored.automationRuns
+    : null;
   return settings;
 };
 
@@ -70,30 +116,61 @@ export const calculateFrameRoi = (
   elements: readonly ExcalidrawElement[],
   settings: RoiSettings,
 ) => {
-  let showAutomation = settings.investment !== 0 || settings.timeSaving !== 0;
+  const automationRuns = settings.automationRuns ?? settings.runs;
+  let showAutomation =
+    settings.investment !== 0 ||
+    settings.timeSaving !== 0 ||
+    automationRuns !== settings.runs;
   let nodes = 0;
-  let labor = 0;
-  let automatedLabor = 0;
-  let fees = 0;
+  let currentMonthly = 0;
+  let futureMonthly = 0;
+  let currentRevenue = 0;
+  let futureRevenue = 0;
+  let hasRevenue = false;
   const frequencies = { run: settings.runs, day: settings.workdays, month: 1 };
   for (const element of elements) {
     if (element.isDeleted || !isFlowchartNodeElement(element)) {
       continue;
     }
-    const effort = getNodeEffort(element) ?? defaultEffort;
     nodes++;
+    const effort = getNodeEffort(element) ?? defaultEffort;
     const frequency = frequencies[effort.interval];
-    const nodeLabor = (effort.minutes / 60) * settings.hourlyRate * frequency;
-    const timeSaving = getNodeTimeSaving(element) ?? settings.timeSaving;
-    showAutomation ||= timeSaving !== 0;
-    labor += nodeLabor;
-    automatedLabor += nodeLabor * (1 - timeSaving / 100);
-    fees += effort.extraCost * frequency;
+    const futureFrequency =
+      effort.interval === "run" ? automationRuns : frequency;
+    const labor = (effort.minutes / 60) * settings.hourlyRate;
+    const saving = getNodeTimeSaving(element) ?? settings.timeSaving;
+    showAutomation ||= saving !== 0;
+    currentMonthly += frequency * (labor + effort.extraCost);
+    futureMonthly +=
+      futureFrequency * (labor * (1 - saving / 100) + effort.extraCost);
+
+    const revenue = getNodeRevenue(element);
+    if (revenue) {
+      hasRevenue = true;
+      currentRevenue +=
+        settings.runs * (revenue.conversion / 100) * revenue.price;
+      futureRevenue +=
+        automationRuns *
+        ((revenue.automationConversion ?? revenue.conversion) / 100) *
+        (revenue.automationPrice ?? revenue.price);
+    }
   }
   return {
     nodes,
-    showAutomation,
-    currentMonthly: labor + fees,
-    futureMonthly: automatedLabor + fees,
+    showAutomation: showAutomation || hasRevenue,
+    currentMonthly,
+    futureMonthly,
+    hasRevenue,
+    currentRevenue,
+    futureRevenue,
   };
+};
+
+export const getAnnualResult = (
+  totals: ReturnType<typeof calculateFrameRoi>,
+  settings: RoiSettings,
+) => {
+  const current = 12 * (totals.currentRevenue - totals.currentMonthly);
+  const recurring = 12 * (totals.futureRevenue - totals.futureMonthly);
+  return { current, future: recurring - settings.investment, recurring };
 };

@@ -1,5 +1,16 @@
 {
   "roi": {
+    "income": "Income",
+    "price": "Revenue per sale (€)",
+    "conversion": "Runs resulting in a sale (%)",
+    "removeIncome": "Remove income",
+    "automationRuns": "Automated runs per month",
+    "costAndRevenue": "Costs and revenue over 12 months",
+    "revenueTitle": "Revenue over 12 months",
+    "resultTitle": "Net result over 12 months",
+    "amountMore": "({{amount}} more)",
+    "amountLess": "({{amount}} less)",
+    "resultHint": "Net result = revenue minus process and setup costs.",
     "frameDefault": "Frame default",
     "and": "and",
     "caption": {

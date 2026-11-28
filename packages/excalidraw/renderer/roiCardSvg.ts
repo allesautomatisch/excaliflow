@@ -3,10 +3,11 @@ import { MIME_TYPES, randomId, SVG_NS } from "@excalidraw/common";
 import { loadHTMLImageElement } from "@excalidraw/element/image";
 
 import { getDataURL_sync } from "../data/blob";
-import { ROI_CARD_WIDTH } from "../flowchartRoi";
+import { getAnnualResult, ROI_CARD_WIDTH } from "../flowchartRoi";
 import { getLanguage, t } from "../i18n";
 import { roiChartData } from "../roiChartData";
 
+import type { ChartMetric } from "../roiChartData";
 import type { getRoiCards } from "../flowchartRoi";
 
 type Card = ReturnType<typeof getRoiCards>[number];
@@ -26,7 +27,9 @@ const svg = <K extends keyof SVGElementTagNameMap>(
   return el;
 };
 
-export const ROI_SVG_HEIGHT = 188;
+const chartHeight = 188;
+export const getRoiSvgHeight = (card: Card) =>
+  card.totals.hasRevenue ? chartHeight * 2 + 58 : chartHeight;
 
 export const renderRoiCardSvg = (
   card: Card,
@@ -41,43 +44,87 @@ export const renderRoiCardSvg = (
     currency: "EUR",
     maximumFractionDigits: 0,
   });
-  const { ceiling, ticks, series } = roiChartData(totals, settings, euro);
+
+  const cardLabel = t(totals.hasRevenue ? "roi.costAndRevenue" : "roi.chart");
   const gridColor = dark ? "#52525b" : "#dedee4";
   const group = svg("g", {
     transform: `translate(${x} ${y})`,
     "font-family": "sans-serif",
     "font-size": 11,
     fill: dark ? "#eee" : "#222",
-    "aria-label": t("roi.chart"),
+    "aria-label": cardLabel,
   });
   group.append(
-    svg("title", {}, t("roi.chart")),
+    svg("title", {}, cardLabel),
     svg("rect", {
       x: 0.5,
       y: 0.5,
       width: ROI_CARD_WIDTH - 1,
-      height: ROI_SVG_HEIGHT - 1,
+      height: getRoiSvgHeight(card) - 1,
       rx: 8,
       fill: dark ? "#232329" : "#fff",
       stroke: gridColor,
     }),
   );
+  group.append(renderChart(card, euro, "cost", gridColor));
+  if (totals.hasRevenue) {
+    const revenue = renderChart(card, euro, "revenue", gridColor);
+    revenue.setAttribute("transform", `translate(0 ${chartHeight})`);
+    const result = getAnnualResult(totals, settings);
+    const y = chartHeight * 2 + 13;
+    group.append(
+      revenue,
+      svg("text", { x: 16, y, "font-weight": "bold" }, t("roi.resultTitle")),
+      svg(
+        "text",
+        { x: 16, y: y + 16 },
+        `${t("roi.current")} ${euro.format(result.current)}`,
+      ),
+      svg(
+        "text",
+        { x: 16, y: y + 32 },
+        `${t("roi.future")} ${euro.format(result.future)}`,
+      ),
+    );
+  }
+  return group;
+};
+
+const renderChart = (
+  card: Card,
+  euro: Intl.NumberFormat,
+  metric: ChartMetric,
+  gridColor: string,
+) => {
+  const { totals, settings } = card;
+  const { ceiling, ticks, series } = roiChartData(
+    totals,
+    settings,
+    euro,
+    null,
+    metric,
+  );
+  const group = svg("g", {});
   const inset = 16;
   const right = ROI_CARD_WIDTH - inset;
   group.append(
     svg(
       "text",
       { x: inset, y: 23, "font-size": 13, "font-weight": "bold" },
-      t("roi.title"),
-    ),
-    svg(
-      "text",
-      { x: right, y: 23, "text-anchor": "end" },
-      t(totals.nodes === 1 ? "roi.oneStep" : "roi.steps", {
-        count: totals.nodes,
-      }),
+      t(metric === "cost" ? "roi.title" : "roi.revenueTitle"),
     ),
   );
+  if (metric === "cost") {
+    group.append(
+      svg(
+        "text",
+        { x: right, y: 23, "text-anchor": "end" },
+        t(totals.nodes === 1 ? "roi.oneStep" : "roi.steps", {
+          count: totals.nodes,
+        }),
+      ),
+    );
+  }
   const measure = document.createElement("canvas").getContext("2d")!;
   measure.font = "10px sans-serif";
   const left =
@@ -160,10 +207,11 @@ export const drawRoiCardOnCanvas = async (
   scale: number,
   dark: boolean,
 ) => {
+  const height = getRoiSvgHeight(card);
   const root = svg("svg", {
     width: Math.ceil(ROI_CARD_WIDTH * scale),
-    height: Math.ceil(ROI_SVG_HEIGHT * scale),
-    viewBox: `0 0 ${ROI_CARD_WIDTH} ${ROI_SVG_HEIGHT}`,
+    height: Math.ceil(height * scale),
+    viewBox: `0 0 ${ROI_CARD_WIDTH} ${height}`,
   });
   root.append(renderRoiCardSvg(card, 0, 0, dark));
   const image = await loadHTMLImageElement(
@@ -172,5 +220,5 @@ export const drawRoiCardOnCanvas = async (
       MIME_TYPES.svg,
     ),
   );
-  context.drawImage(image, x, y, ROI_CARD_WIDTH, ROI_SVG_HEIGHT);
+  context.drawImage(image, x, y, ROI_CARD_WIDTH, height);
 };

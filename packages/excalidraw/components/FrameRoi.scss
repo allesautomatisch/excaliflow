@@ -36,6 +36,13 @@
       background: var(--color-primary-light);
     }
   }
+  .roi-revenue-fields {
+    display: grid;
+    grid-template-columns: minmax(92px, 1fr) 68px 76px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
   .roi-quick-editor {
     padding: 8px;
     label {
@@ -111,6 +118,21 @@
     header span {
       color: var(--color-on-surface);
       opacity: 0.75;
+    }
+    h4,
+    .roi-result {
+      margin: 6px 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--default-border-color);
+    }
+    .roi-result {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      font-size: 11px;
+      strong {
+        width: 100%;
+      }
     }
     .roi-plot {
       display: grid;

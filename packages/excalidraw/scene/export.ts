@@ -62,7 +62,7 @@ import { getRoiCardPosition } from "../roiCardPlacement";
 import {
   drawRoiCardOnCanvas,
   renderRoiCardSvg,
-  ROI_SVG_HEIGHT,
+  getRoiSvgHeight,
 } from "../renderer/roiCardSvg";
 
 import { Fonts } from "../fonts";
@@ -205,7 +205,7 @@ const getImageExportLayout = (
     ? getRoiCards(exportingFrame ? [exportingFrame] : elements, elements).map(
         (card) => ({
           ...card,
-          ...getRoiCardPosition(card.frame, ROI_SVG_HEIGHT),
+          ...getRoiCardPosition(card.frame, getRoiSvgHeight(card)),
         }),
       )
     : [];
@@ -217,7 +217,7 @@ const getImageExportLayout = (
     minX = Math.min(minX, card.x);
     minY = Math.min(minY, card.y);
     maxX = Math.max(maxX, card.x + ROI_CARD_WIDTH);
-    maxY = Math.max(maxY, card.y + ROI_SVG_HEIGHT);
+    maxY = Math.max(maxY, card.y + getRoiSvgHeight(card));
   }
   const width = maxX - minX + 2 * exportPadding;
   const height = maxY - minY + 2 * exportPadding;

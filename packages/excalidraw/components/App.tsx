@@ -455,6 +455,7 @@ import { getShortcutKey } from "../shortcut";
 import {
   FrameRoiCards,
   NodeEffortEditor,
+  NodeRevenueEditor,
   NodeRoiQuickEditor,
 } from "./FrameRoi";
 
@@ -2380,22 +2381,34 @@ class App extends React.Component<AppProps, AppState> {
                                         )}
                                       </div>
                                       {!selectedFlowchartNode.locked && (
-                                        <NodeEffortEditor
+                                        <React.Fragment
                                           key={selectedFlowchartNode.id}
-                                          node={selectedFlowchartNode}
-                                          onTimeSavingChange={(value) =>
-                                            this.updateRoiData(
-                                              selectedFlowchartNode,
-                                              { roiTimeSaving: value },
-                                            )
-                                          }
-                                          onChange={(value) =>
-                                            this.updateRoiData(
-                                              selectedFlowchartNode,
-                                              { roiEffort: value },
-                                            )
-                                          }
-                                        />
+                                        >
+                                          <NodeEffortEditor
+                                            node={selectedFlowchartNode}
+                                            onTimeSavingChange={(value) =>
+                                              this.updateRoiData(
+                                                selectedFlowchartNode,
+                                                { roiTimeSaving: value },
+                                              )
+                                            }
+                                            onChange={(value) =>
+                                              this.updateRoiData(
+                                                selectedFlowchartNode,
+                                                { roiEffort: value },
+                                              )
+                                            }
+                                          />
+                                          <NodeRevenueEditor
+                                            node={selectedFlowchartNode}
+                                            onChange={(value) =>
+                                              this.updateRoiData(
+                                                selectedFlowchartNode,
+                                                { roiRevenue: value },
+                                              )
+                                            }
+                                          />
+                                        </React.Fragment>
                                       )}
                                     </div>
                                   )}

@@ -2,48 +2,55 @@ import { t } from "./i18n";
 
 import type { calculateFrameRoi, RoiSettings } from "./flowchartRoi";
 
+export type ChartMetric = "cost" | "revenue";
+
 export const roiChartData = (
   totals: ReturnType<typeof calculateFrameRoi>,
   settings: RoiSettings,
   euro: Intl.NumberFormat,
   month: number | null = null,
+  metric: ChartMetric = "cost",
 ) => {
-  const { currentMonthly, futureMonthly } = totals;
+  const isRevenue = metric === "revenue";
+  const currentMonthly = isRevenue
+    ? totals.currentRevenue
+    : totals.currentMonthly;
+  const futureMonthly = isRevenue ? totals.futureRevenue : totals.futureMonthly;
+  const start = isRevenue ? 0 : settings.investment;
   const shownMonth = month ?? 12;
-  const currentCost = Math.round(currentMonthly * shownMonth);
+  const currentAmount = Math.round(currentMonthly * shownMonth);
   const series = [
     {
       name: t("roi.current"),
       color: "#f52c65",
       start: 0,
       monthly: currentMonthly,
-      legendAmount: euro.format(currentCost),
+      legendAmount: euro.format(currentAmount),
       legendSuffix: "",
     },
   ];
   if (totals.showAutomation) {
-    const automationCost = Math.round(
-      settings.investment + futureMonthly * shownMonth,
-    );
-    const annualCost = Math.round(futureMonthly * 12);
+    const automationAmount = Math.round(start + futureMonthly * shownMonth);
+    const recurringAmount = Math.round(futureMonthly * 12);
     let legendSuffix = "";
     if (month !== null) {
-      const difference = currentCost - automationCost;
-      legendSuffix = t(
-        difference < 0 ? "roi.additionalCost" : "roi.amountSaved",
-        {
-          amount: euro.format(Math.abs(difference)),
-        },
-      );
-    } else if (automationCost !== annualCost) {
-      legendSuffix = t("roi.annualCost", { amount: euro.format(annualCost) });
+      const difference = automationAmount - currentAmount;
+      const higherLabel = isRevenue ? "roi.amountMore" : "roi.additionalCost";
+      const lowerLabel = isRevenue ? "roi.amountLess" : "roi.amountSaved";
+      legendSuffix = t(difference > 0 ? higherLabel : lowerLabel, {
+        amount: euro.format(Math.abs(difference)),
+      });
+    } else if (automationAmount !== recurringAmount) {
+      legendSuffix = t("roi.annualCost", {
+        amount: euro.format(recurringAmount),
+      });
     }
     series.push({
       name: t("roi.future"),
       color: "#00996e",
-      start: settings.investment,
+      start,
       monthly: futureMonthly,
-      legendAmount: euro.format(automationCost),
+      legendAmount: euro.format(automationAmount),
       legendSuffix,
     });
   }

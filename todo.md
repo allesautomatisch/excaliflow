@@ -4,6 +4,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 
 ## ROI frames
 
+- [x] Model step revenue and automated throughput and show both charts and net results together in the editor and exports.
 - [x] Show a lower-left frame effort summary grouped by run, day and month in the editor and image exports.
 - [x] Toggle frame ROI with R and edit node effort or savings with M or Shift+M.
 - [x] Include visible ROI charts at their saved positions in PNG downloads, previews, and saved PNG views.
