@@ -452,7 +452,11 @@ import { EraserTrail } from "../eraser";
 
 import { getShortcutKey } from "../shortcut";
 
-import { FrameRoiCards, NodeEffortEditor } from "./FrameRoi";
+import {
+  FrameRoiCards,
+  NodeEffortEditor,
+  NodeRoiQuickEditor,
+} from "./FrameRoi";
 
 import ConvertElementTypePopup, {
   getConversionTypeFromElements,
@@ -497,7 +501,8 @@ import { findShapeByKey } from "./shapes";
 import UnlockPopup from "./UnlockPopup";
 
 import type { RoiCardPlacement } from "../roiCardPlacement";
-import type { NodeEffort, RoiSettings } from "../flowchartRoi";
+import type { NodeRoiChanges, RoiShortcutField } from "./FrameRoi";
+import type { RoiSettings } from "../flowchartRoi";
 
 import type { ExcalidrawLibraryIds } from "../data/types";
 
@@ -780,7 +785,10 @@ class App extends React.Component<AppProps, AppState> {
   private flowchartShiftReleasedAt: number | null = null;
   private flowChartNavigator: FlowChartNavigator = new FlowChartNavigator();
   private flowchartAddNextDirection: "up" | "right" | "down" | "left" = "right";
-  private flowchartShapePickerOpen = false;
+  private flowchartPicker:
+    | "shapes"
+    | { nodeId: string; field: RoiShortcutField }
+    | null = null;
 
   bindModeHandler: ReturnType<typeof setTimeout> | null = null;
 
@@ -1855,15 +1863,17 @@ class App extends React.Component<AppProps, AppState> {
 
   private updateRoiData = (
     element: ExcalidrawElement,
-    key: "roiEffort" | "roiSettings" | "roiTimeSaving" | "roiPlacement",
-    value: NodeEffort | RoiSettings | RoiCardPlacement | number | null,
+    changes: NodeRoiChanges & {
+      roiSettings?: RoiSettings;
+      roiPlacement?: RoiCardPlacement;
+    },
   ) => {
     const current = this.scene.getNonDeletedElement(element.id);
     if (!current || current.locked || this.state.viewModeEnabled) {
       return;
     }
     this.mutateElement(current, {
-      customData: { ...current.customData, [key]: value },
+      customData: { ...current.customData, ...changes },
     });
     this.store.scheduleCapture();
   };
@@ -2105,6 +2115,8 @@ class App extends React.Component<AppProps, AppState> {
         : flowchartAddNextDirection === "down"
         ? "bottom"
         : "left";
+    const roiQuickEdit =
+      this.flowchartPicker === "shapes" ? null : this.flowchartPicker;
     const selectedFlowchartNodeIconKey: FlowchartNodeIconKey =
       selectedFlowchartNode
         ? getFlowchartNodeIconKey(selectedFlowchartNode)
@@ -2274,16 +2286,36 @@ class App extends React.Component<AppProps, AppState> {
                                   <ElementCanvasButton
                                     title={t("toolBar.convertElementType")}
                                     icon={DotsHorizontalIcon}
-                                    checked={this.flowchartShapePickerOpen}
+                                    checked={!!this.flowchartPicker}
                                     onChange={() =>
                                       this.setFlowchartShapePickerOpen(
-                                        !this.flowchartShapePickerOpen,
+                                        !this.flowchartPicker,
                                       )
                                     }
                                   />
                                 )}
                                 {selectedFlowchartNode &&
-                                  this.flowchartShapePickerOpen && (
+                                  !selectedFlowchartNode.locked &&
+                                  roiQuickEdit?.nodeId ===
+                                    selectedFlowchartNode.id && (
+                                    <NodeRoiQuickEditor
+                                      key={selectedFlowchartNode.id}
+                                      node={selectedFlowchartNode}
+                                      field={roiQuickEdit.field}
+                                      onSave={(changes) =>
+                                        this.updateRoiData(
+                                          selectedFlowchartNode,
+                                          changes,
+                                        )
+                                      }
+                                      onClose={() => {
+                                        this.setFlowchartShapePickerOpen(false);
+                                        this.focusContainer();
+                                      }}
+                                    />
+                                  )}
+                                {selectedFlowchartNode &&
+                                  this.flowchartPicker === "shapes" && (
                                     <div className="excalidraw-flowchart-shape-picker">
                                       <div className="excalidraw-flowchart-shape-picker-row">
                                         {FLOWCHART_SHAPE_PICKER_OPTIONS.map(
@@ -2354,15 +2386,13 @@ class App extends React.Component<AppProps, AppState> {
                                           onTimeSavingChange={(value) =>
                                             this.updateRoiData(
                                               selectedFlowchartNode,
-                                              "roiTimeSaving",
-                                              value,
+                                              { roiTimeSaving: value },
                                             )
                                           }
                                           onChange={(value) =>
                                             this.updateRoiData(
                                               selectedFlowchartNode,
-                                              "roiEffort",
-                                              value,
+                                              { roiEffort: value },
                                             )
                                           }
                                         />
@@ -2540,14 +2570,14 @@ class App extends React.Component<AppProps, AppState> {
                               sceneNonce={sceneNonce}
                               appState={this.state}
                               onMove={(frame, placement) =>
-                                this.updateRoiData(
-                                  frame,
-                                  "roiPlacement",
-                                  placement,
-                                )
+                                this.updateRoiData(frame, {
+                                  roiPlacement: placement,
+                                })
                               }
                               onChange={(frame, value) =>
-                                this.updateRoiData(frame, "roiSettings", value)
+                                this.updateRoiData(frame, {
+                                  roiSettings: value,
+                                })
                               }
                             />
                           )}
@@ -3398,10 +3428,11 @@ class App extends React.Component<AppProps, AppState> {
   };
 
   private setFlowchartShapePickerOpen = (open: boolean) => {
-    if (this.flowchartShapePickerOpen === open) {
+    const next = open ? "shapes" : null;
+    if (this.flowchartPicker === next) {
       return;
     }
-    this.flowchartShapePickerOpen = open;
+    this.flowchartPicker = next;
     this.triggerRender();
   };
 
@@ -3500,7 +3531,7 @@ class App extends React.Component<AppProps, AppState> {
   };
 
   private onFlowchartShapePickerPointerDown = (event: PointerEvent) => {
-    if (!this.flowchartShapePickerOpen) {
+    if (!this.flowchartPicker) {
       return;
     }
 
@@ -5632,7 +5663,11 @@ class App extends React.Component<AppProps, AppState> {
           return;
         }
 
-        if (this.flowchartShapePickerOpen) {
+        if (
+          this.flowchartPicker === "shapes" &&
+          selectedElements.length === 1 &&
+          isFlowchartNodeElement(selectedElements[0])
+        ) {
           if (event.key === KEYS.ESCAPE) {
             event.preventDefault();
             this.setFlowchartShapePickerOpen(false);
@@ -6030,9 +6065,53 @@ class App extends React.Component<AppProps, AppState> {
         !this.state.selectionElement &&
         !this.state.selectedElementsAreBeingDragged
       ) {
+        const selectedElements = this.scene.getSelectedElements(this.state);
+        if (
+          getFeatureFlag("BPD_FEATURES") &&
+          !this.state.openDialog &&
+          !this.state.openMenu &&
+          !this.state.contextMenu &&
+          !this.state.editingFrame &&
+          !this.state.editingTextElement &&
+          !isInputLike(event.target) &&
+          !(
+            event.target instanceof HTMLElement &&
+            event.target.isContentEditable
+          )
+        ) {
+          if (
+            event.key === KEYS.R &&
+            !event.shiftKey &&
+            this.actionManager.isActionEnabled(actionToggleFrameRoi)
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) {
+              this.actionManager.executeAction(
+                actionToggleFrameRoi,
+                "keyboard",
+              );
+            }
+            return;
+          }
+          if (
+            event.key.toLowerCase() === "m" &&
+            selectedElements.length === 1 &&
+            isFlowchartNodeElement(selectedElements[0]) &&
+            !selectedElements[0].locked
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.flowchartPicker = {
+              nodeId: selectedElements[0].id,
+              field: event.shiftKey ? "timeSaving" : "minutes",
+            };
+            this.triggerRender();
+            return;
+          }
+        }
         const shape = findShapeByKey(event.key, this);
         if (shape) {
-          const selectedElements = this.scene.getSelectedElements(this.state);
           const flowchartShape = isBpdFlowchartShapeType(shape) ? shape : null;
           if (
             flowchartShape &&

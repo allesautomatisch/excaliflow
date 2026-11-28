@@ -88,6 +88,122 @@ const effortFields = [
   { key: "extraCost", unit: "€", presets: [0, 1, 5] },
 ] as const;
 
+const effortIntervals = ["run", "day", "month"] as const;
+
+export type RoiShortcutField = "minutes" | "timeSaving";
+export type NodeRoiChanges = {
+  roiEffort?: NodeEffort;
+  roiTimeSaving?: number | null;
+};
+
+export const NodeRoiQuickEditor = ({
+  node,
+  field,
+  onSave,
+  onClose,
+}: {
+  node: ExcalidrawElement;
+  field: RoiShortcutField;
+  onSave: (changes: NodeRoiChanges) => void;
+  onClose: () => void;
+}) => {
+  const initialInput = useRef<HTMLInputElement>(null);
+  const effort = getNodeEffort(node) ?? defaultEffort;
+  const timeSaving = getNodeTimeSaving(node);
+  const edited = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    initialInput.current?.focus();
+    initialInput.current?.select();
+  }, [field]);
+
+  return (
+    <form
+      className="excalidraw-flowchart-shape-picker roi-controls roi-quick-editor"
+      aria-label={t("roi.effort")}
+      onChange={(event) =>
+        edited.current.add(
+          (event.target as HTMLInputElement | HTMLSelectElement).name,
+        )
+      }
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose();
+        } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          event.currentTarget.requestSubmit();
+        }
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        const changes: NodeRoiChanges = {};
+        if (
+          edited.current.has("minutes") ||
+          edited.current.has("extraCost") ||
+          edited.current.has("interval")
+        ) {
+          changes.roiEffort = {
+            minutes: Number(values.get("minutes")),
+            extraCost: Number(values.get("extraCost")),
+            interval: values.get("interval") as NodeEffort["interval"],
+          };
+        }
+        if (edited.current.has("timeSaving")) {
+          changes.roiTimeSaving =
+            values.get("timeSaving") === ""
+              ? null
+              : Number(values.get("timeSaving"));
+        }
+        if (Object.keys(changes).length) {
+          onSave(changes);
+        }
+        onClose();
+      }}
+    >
+      <strong>{t("roi.effort")}</strong>
+      {effortFields.map(({ key, unit }) => (
+        <label key={key}>
+          {t(`roi.${key}`)} ({unit})
+          <input
+            name={key}
+            type="number"
+            min="0"
+            step="any"
+            required
+            ref={key === field ? initialInput : undefined}
+            defaultValue={effort[key]}
+          />
+        </label>
+      ))}
+      <label>
+        {t("roi.interval")}
+        <select name="interval" defaultValue={effort.interval}>
+          {effortIntervals.map((interval) => (
+            <option key={interval} value={interval}>
+              {t(`roi.${interval}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("roi.timeSaving")}
+        <input
+          name="timeSaving"
+          type="number"
+          max="100"
+          step="any"
+          ref={field === "timeSaving" ? initialInput : undefined}
+          defaultValue={timeSaving ?? ""}
+          placeholder={t("roi.frameDefault")}
+        />
+      </label>
+      <button type="submit">{t("buttons.done")}</button>
+    </form>
+  );
+};
+
 export const NodeEffortEditor = ({
   node,
   onTimeSavingChange,
@@ -108,7 +224,9 @@ export const NodeEffortEditor = ({
         }
       }}
     >
-      <summary>
+      <summary
+        title={`${t("roi.minutes")} (M) · ${t("roi.timeSaving")} (Shift+M)`}
+      >
         <strong>{t("roi.effort")}</strong>
       </summary>
       {effortFields.map(({ key, unit, presets }) => (
@@ -138,7 +256,7 @@ export const NodeEffortEditor = ({
       <div className="roi-field">
         <span>{t("roi.interval")}</span>
         <div className="roi-options">
-          {(["run", "day", "month"] as const).map((interval) => (
+          {effortIntervals.map((interval) => (
             <button
               key={interval}
               type="button"

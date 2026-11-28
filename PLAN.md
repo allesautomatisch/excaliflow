@@ -18,12 +18,13 @@
 - In BPD mode, `Enter` finishes editing node text and keeps the node selected even if the label is empty, so `Cmd/Ctrl + Arrow` can create the next node. `Ctrl + Enter` (also `Cmd + Enter` on macOS) inserts a line break.
 - Distance between nodes created via `+` should be `1.5x` the previous spacing.
 - Add a second contextual flowchart button (next to `+`) to quickly change the selected node shape via popup + shortcuts.
-- Keyboard `D/G/R/O/C` shortcut behavior: if one flowchart node is selected, convert it to diamond/parallelogram/rectangle/ellipse/capsule; otherwise select the corresponding drawing tool.
+- Keyboard `D/G/R/O/C` shortcut behavior: if one flowchart node is selected, convert it to diamond/parallelogram/rectangle/ellipse/capsule; otherwise select the corresponding drawing tool, except that R toggles ROI for a single unlocked regular frame.
 - Add a contextual flowchart icon selector (`none` and `automatic`) to the popup, with icon values stored on node customData.
 - Deleting a shape also deletes all associated arrows.
 
 ## ROI frames
 
+- With a single editable node selected, M opens effort editing at minutes and Shift+M at the savings override. Tab navigates the fields, Enter commits, and Escape discards the edit.
 - German Markdown exports include a frame overview with its assigned steps, including unnamed and empty frames. With ROI enabled, show the same assumptions and comparison as the chart, first-year and recurring costs, savings, and effort and effective savings for each step.
 - PNG and SVG exports of a drawing or a selected ROI frame include the visible cost chart and expand to fit it. Saved PNG and SVG views use the same renderer with German labels and currency formatting by default.
 - Flowchart nodes display explicitly saved effort in their lower-left corner, with a slash before the interval and hours:minutes for durations over 60 minutes. Show an explicit node savings percentage in parentheses.
