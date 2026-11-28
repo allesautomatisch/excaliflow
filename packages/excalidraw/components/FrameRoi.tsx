@@ -311,7 +311,12 @@ const RoiChart = ({
   );
   const [gradientId] = useState(randomId);
   const [month, setMonth] = useState<number | null>(null);
-  const { ceiling, ticks, series } = roiChartData(totals, settings, euro);
+  const { ceiling, ticks, series } = roiChartData(
+    totals,
+    settings,
+    euro,
+    month,
+  );
   const left = 3;
   const right = 349;
   const top = 12;
@@ -321,11 +326,10 @@ const RoiChart = ({
   return (
     <>
       <div className="roi-legend">
-        {series.map(({ name, color, start, monthly, legendSuffix }) => (
+        {series.map(({ name, color, legendAmount, legendSuffix }) => (
           <span key={name}>
             <i style={{ background: color }} />
-            {name} <b>{euro.format(start + monthly * (month ?? 12))}</b>{" "}
-            {legendSuffix}
+            {name} <b>{legendAmount}</b> {legendSuffix}
           </span>
         ))}
       </div>

@@ -101,7 +101,8 @@ export const renderRoiCardSvg = (
       ),
     );
   }
-  series.forEach(({ name, color, start, monthly, legendSuffix }, i) => {
+  series.forEach((entry, i) => {
+    const { name, color, start, monthly, legendAmount, legendSuffix } = entry;
     const end = start + monthly * 12;
     const legendY = 41 + i * 15;
     group.append(
@@ -109,7 +110,7 @@ export const renderRoiCardSvg = (
       svg(
         "text",
         { x: inset + 14, y: legendY },
-        `${name} ${euro.format(end)} ${legendSuffix}`.trimEnd(),
+        `${name} ${legendAmount} ${legendSuffix}`.trimEnd(),
       ),
     );
     const id = `roi-fill-${randomId()}`;
@@ -121,7 +122,10 @@ export const renderRoiCardSvg = (
     defs.append(gradient);
     const line = `M${left} ${costY(start)} L${right} ${costY(end)}`;
     group.append(
-      svg("path", { d: `${line} V${bottom} H${left} Z`, fill: `url(#${id})` }),
+      svg("path", {
+        d: `${line} V${bottom} H${left} Z`,
+        fill: `url(#${id})`,
+      }),
       svg("path", {
         d: line,
         fill: "none",

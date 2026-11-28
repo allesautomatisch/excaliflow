@@ -10,7 +10,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 - [x] Include frames and their steps in Markdown exports and report assumptions, annual costs, and step estimates for enabled ROI frames.
 - [x] Render saved SVG views with German labels and amounts by default. Label the ROI count in the editor and SVG as steps.
 - [x] Count nodes with no saved effort at zero cost and remove the example-effort note from the editor and SVG.
-- [x] Include recurring annual costs in the automation legend in the editor and SVG.
+- [x] Show recurring annual costs when they differ from the first year in the editor and image exports. On hover, show cumulative savings or extra costs through the selected month.
 - [x] Show only the effort heading in the node menu summary.
 - [x] Drag ROI charts by their header, snap to frame edges, and preserve placement through moves, backend reloads, and SVG export.
 - [x] Default ROI setup cost and frame time savings to zero, and show the automation comparison when either assumption or a frame member’s time-saving percentage is nonzero in the editor and exports.

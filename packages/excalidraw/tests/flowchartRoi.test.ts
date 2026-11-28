@@ -1,5 +1,6 @@
 import { convertToExcalidrawElements } from "@excalidraw/element";
 
+import { roiChartData } from "../roiChartData";
 import { exportToSvg } from "../scene/export";
 import { getRoiCardPosition, snapRoiCard } from "../roiCardPlacement";
 import { serializeAsJSON } from "../data/json";
@@ -9,6 +10,41 @@ import {
   defaultRoiSettings,
   getRoiSettings,
 } from "../flowchartRoi";
+
+it("switches the automation legend between recurring annual cost and the hovered month's cumulative difference", () => {
+  const totals = {
+    nodes: 8,
+    showAutomation: true,
+    currentMonthly: 5950,
+    futureMonthly: 2860,
+  };
+  const euro = new Intl.NumberFormat("en", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  });
+  const automation = (investment: number, month: number | null) =>
+    roiChartData(totals, { ...defaultRoiSettings, investment }, euro, month)
+      .series[1];
+
+  expect(automation(0, null)).toMatchObject({
+    legendAmount: "€34,320",
+    legendSuffix: "",
+  });
+  expect(automation(0.01, null).legendSuffix).toBe("");
+  expect(automation(5000, null)).toMatchObject({
+    legendAmount: "€39,320",
+    legendSuffix: "(€34,320 per year)",
+  });
+  expect(automation(0, 7)).toMatchObject({
+    legendAmount: "€20,020",
+    legendSuffix: "(€21,630 saved)",
+  });
+  expect(automation(5000, 7).legendSuffix).toBe("(€16,630 saved)");
+  expect(automation(5000, 0).legendSuffix).toBe("(€5,000 extra)");
+  expect(automation(0, 0).legendSuffix).toBe("(€0 saved)");
+  expect(automation(0, 12).legendSuffix).toBe("(€37,080 saved)");
+});
 
 it("counts unconfigured nodes with zero effort and sums the configured intervals", () => {
   const elements = convertToExcalidrawElements([

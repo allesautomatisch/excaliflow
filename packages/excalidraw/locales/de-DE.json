@@ -23,6 +23,8 @@
     "day": "pro Arbeitstag",
     "month": "pro Monat",
     "current": "Ist-Zustand",
+    "amountSaved": "({{amount}} gespart)",
+    "additionalCost": "({{amount}} Mehrkosten)",
     "annualCost": "(pro Jahr {{amount}})",
     "future": "Mit Automation",
     "months": "{{count}} Mon.",

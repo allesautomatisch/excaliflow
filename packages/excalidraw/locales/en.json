@@ -23,6 +23,8 @@
     "day": "per workday",
     "month": "per month",
     "current": "Current process",
+    "amountSaved": "({{amount}} saved)",
+    "additionalCost": "({{amount}} extra)",
     "annualCost": "({{amount}} per year)",
     "future": "With automation",
     "months": "{{count}} mo.",
