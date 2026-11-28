@@ -1,6 +1,8 @@
 {
   "roi": {
     "income": "Income",
+    "dailyRevenue": "Revenue per workday (€)",
+    "monthlyRevenue": "Monthly revenue (€)",
     "price": "Revenue per sale (€)",
     "conversion": "Runs resulting in a sale (%)",
     "removeIncome": "Remove income",

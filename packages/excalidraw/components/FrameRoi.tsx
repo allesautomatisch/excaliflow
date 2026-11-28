@@ -17,6 +17,7 @@ import {
   getNodeEffort,
   getNodeTimeSaving,
   getRoiCards,
+  roiIntervals,
   ROI_CARD_WIDTH,
 } from "../flowchartRoi";
 import { t, useI18n } from "../i18n";
@@ -93,7 +94,11 @@ const effortFields = [
   { key: "extraCost", unit: "€", presets: [0, 1, 5] },
 ] as const;
 
-const effortIntervals = ["run", "day", "month"] as const;
+const revenuePriceLabels = {
+  run: "roi.price",
+  day: "roi.dailyRevenue",
+  month: "roi.monthlyRevenue",
+} as const;
 
 export type RoiShortcutField = "minutes" | "timeSaving";
 export type NodeRoiChanges = {
@@ -186,7 +191,7 @@ export const NodeRoiQuickEditor = ({
       <label>
         {t("roi.interval")}
         <select name="interval" defaultValue={effort.interval}>
-          {effortIntervals.map((interval) => (
+          {roiIntervals.map((interval) => (
             <option key={interval} value={interval}>
               {t(`roi.${interval}`)}
             </option>
@@ -231,14 +236,36 @@ export const NodeRevenueEditor = ({
       <summary>
         <strong>{t("roi.income")}</strong>
       </summary>
+      <div className="roi-field">
+        <span>{t("roi.interval")}</span>
+        <div className="roi-options">
+          {roiIntervals.map((interval) => (
+            <button
+              type="button"
+              key={interval}
+              aria-pressed={revenue.interval === interval}
+              onClick={() => onChange({ ...revenue, interval })}
+            >
+              {t(`roi.${interval}`)}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="roi-revenue-fields">
         <span />
         <strong>{t("roi.current")}</strong>
         <strong>{t("roi.future")}</strong>
         {(["price", "conversion"] as const).map((key) => {
+          if (key === "conversion" && revenue.interval !== "run") {
+            return null;
+          }
           const override =
             key === "price" ? "automationPrice" : "automationConversion";
-          const label = t(`roi.${key}`);
+          const label = t(
+            key === "price"
+              ? revenuePriceLabels[revenue.interval]
+              : "roi.conversion",
+          );
           const max = key === "conversion" ? 100 : undefined;
           return (
             <Fragment key={key}>
@@ -325,7 +352,7 @@ export const NodeEffortEditor = ({
       <div className="roi-field">
         <span>{t("roi.interval")}</span>
         <div className="roi-options">
-          {effortIntervals.map((interval) => (
+          {roiIntervals.map((interval) => (
             <button
               key={interval}
               type="button"

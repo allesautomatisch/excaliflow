@@ -9,7 +9,13 @@ import type {
   FontString,
 } from "@excalidraw/element/types";
 
-import { getNodeEffort, getNodeTimeSaving } from "./flowchartRoi";
+import {
+  roiIntervals,
+  getNodeEffort,
+  getNodeRevenue,
+  getRevenuePerInterval,
+  getNodeTimeSaving,
+} from "./flowchartRoi";
 import { getLanguage, t } from "./i18n";
 
 import type { EffortInterval, NodeEffort } from "./flowchartRoi";
@@ -27,6 +33,20 @@ const cache = new WeakMap<
   }
 >();
 
+const formatMoney = (value: number, locale: string) =>
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 12,
+  }).format(value);
+
+const formatRevenue = (
+  amount: number,
+  interval: EffortInterval,
+  locale: string,
+) => `+ ${formatMoney(amount, locale)} / ${t(`roi.caption.${interval}`)}`;
+
 const formatEffort = (effort: NodeEffort, locale: string) => {
   const values = [];
   if (effort.minutes || !effort.extraCost) {
@@ -43,14 +63,7 @@ const formatEffort = (effort: NodeEffort, locale: string) => {
     }
   }
   if (effort.extraCost) {
-    values.push(
-      new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: "EUR",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 12,
-      }).format(effort.extraCost),
-    );
+    values.push(formatMoney(effort.extraCost, locale));
   }
   const interval = t(`roi.caption.${effort.interval}`);
   return `${values.join(` ${t("roi.and")} `)} / ${interval}`;
@@ -94,7 +107,8 @@ export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
   }
   const effort = getNodeEffort(node);
   const timeSaving = getNodeTimeSaving(node);
-  if (!effort && timeSaving === null) {
+  const revenue = getNodeRevenue(node);
+  if (!effort && timeSaving === null && !revenue) {
     return null;
   }
   const locale = language.startsWith("__") ? "en" : language;
@@ -105,7 +119,10 @@ export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
       : `(${timeSaving.toLocaleString(locale, {
           maximumFractionDigits: 12,
         })}%)`;
-  const text = [caption, percentage].filter(Boolean).join(" ");
+  const income = revenue
+    ? formatRevenue(getRevenuePerInterval(revenue), revenue.interval, locale)
+    : "";
+  const text = [caption, percentage, income].filter(Boolean).join(" ");
 
   // Inset the caption into the lower part of each outline.
   const { width, height, type } = node;
@@ -138,7 +155,11 @@ export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
 const sumFrameEffort = (elements: Iterable<ExcalidrawElement>) => {
   const frames = new Map<
     string,
-    { count: number; totals: Map<EffortInterval, NodeEffort> }
+    {
+      count: number;
+      totals: Map<EffortInterval, NodeEffort>;
+      revenue: Map<EffortInterval, number>;
+    }
   >();
   for (const element of elements) {
     if (
@@ -149,13 +170,25 @@ const sumFrameEffort = (elements: Iterable<ExcalidrawElement>) => {
       continue;
     }
     const effort = getNodeEffort(element);
-    if (!effort || (!effort.minutes && !effort.extraCost)) {
+    const hasEffort = effort && (effort.minutes > 0 || effort.extraCost > 0);
+    const revenue = getNodeRevenue(element);
+    if (!hasEffort && !revenue) {
       continue;
     }
     let frame = frames.get(element.frameId);
     if (!frame) {
-      frame = { count: 0, totals: new Map() };
+      frame = { count: 0, totals: new Map(), revenue: new Map() };
       frames.set(element.frameId, frame);
+    }
+    if (revenue) {
+      frame.revenue.set(
+        revenue.interval,
+        (frame.revenue.get(revenue.interval) ?? 0) +
+          getRevenuePerInterval(revenue),
+      );
+    }
+    if (!hasEffort) {
+      continue;
     }
     frame.count++;
     const total = frame.totals.get(effort.interval);
@@ -182,15 +215,22 @@ export const createFrameEffortLabelGetter = (
     }
     const language = getLanguage().code;
     const locale = language.startsWith("__") ? "en" : language;
-    const parts = [
-      summary.count === 1
-        ? t("roi.caption.oneStepWithEffort")
-        : t("roi.caption.stepsWithEffort", { count: summary.count }),
-    ];
-    for (const interval of ["run", "day", "month"] as const) {
+    const parts: string[] = [];
+    if (summary.count) {
+      parts.push(
+        summary.count === 1
+          ? t("roi.caption.oneStepWithEffort")
+          : t("roi.caption.stepsWithEffort", { count: summary.count }),
+      );
+    }
+    for (const interval of roiIntervals) {
       const effort = summary.totals.get(interval);
       if (effort) {
         parts.push(formatEffort(effort, locale));
+      }
+      const revenue = summary.revenue.get(interval);
+      if (revenue !== undefined) {
+        parts.push(formatRevenue(revenue, interval, locale));
       }
     }
     return layoutLabel(parts.join(", "), frame.width, frame.height);

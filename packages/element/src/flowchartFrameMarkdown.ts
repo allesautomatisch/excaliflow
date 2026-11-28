@@ -101,20 +101,25 @@ export const frameMarkdown = ({ frame, title, steps }: MarkdownFrame) => {
         result.future,
       )} | ${money.format(result.recurring)} |`,
       "",
-      "| Einnahmenschritt | Erlös je Abschluss | Abschlussquote | Erlös mit Automation | Abschlussquote mit Automation |",
-      "| --- | ---: | ---: | ---: | ---: |",
+      "| Einnahmenschritt | Intervall | Erlös | Abschlussquote | Erlös mit Automation | Abschlussquote mit Automation |",
+      "| --- | --- | ---: | ---: | ---: | ---: |",
     );
     for (const { element, name } of steps) {
       const revenue = getNodeRevenue(element);
       if (revenue) {
+        const perRun = revenue.interval === "run";
+        const rate = perRun ? `${number.format(revenue.conversion)} %` : "–";
+        const automatedRate = perRun
+          ? `${number.format(
+              revenue.automationConversion ?? revenue.conversion,
+            )} %`
+          : "–";
         lines.push(
-          `| ${escapeCell(name)} | ${money.format(
-            revenue.price,
-          )} | ${number.format(revenue.conversion)} % | ${money.format(
+          `| ${escapeCell(name)} | ${
+            intervals[revenue.interval]
+          } | ${money.format(revenue.price)} | ${rate} | ${money.format(
             revenue.automationPrice ?? revenue.price,
-          )} | ${number.format(
-            revenue.automationConversion ?? revenue.conversion,
-          )} % |`,
+          )} | ${automatedRate} |`,
         );
       }
     }

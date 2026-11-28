@@ -129,6 +129,7 @@ it.each([true, false])(
     };
     const roiEffort = { minutes: 15, extraCost: 2, interval: "day" };
     const roiRevenue = {
+      interval: "month",
       price: 100,
       conversion: 10,
       automationPrice: null,
@@ -422,5 +423,95 @@ it("scales revenue, per-run labor and fees by scenario volume, and keeps day/mon
   expect(card.textContent).toContain("With automation €43,200");
   expect(Number(svg.getAttribute("height"))).toBeGreaterThanOrEqual(
     Number(card.querySelector("rect")!.getAttribute("height")),
+  );
+});
+
+it("keeps monthly revenue fixed and previews current revenue grouped by interval", async () => {
+  const scene = convertToExcalidrawElements(
+    [
+      {
+        id: "monthly",
+        type: "rectangle",
+        x: 0,
+        y: 0,
+        customData: {
+          roiRevenue: {
+            interval: "month",
+            price: 3000,
+            conversion: 10,
+            automationPrice: 4000,
+            automationConversion: 0,
+          },
+        },
+      },
+      {
+        id: "legacy",
+        type: "rectangle",
+        x: 120,
+        y: 0,
+        customData: {
+          roiRevenue: { price: 1000, conversion: 20 },
+          roiEffort: { interval: "run", minutes: 5, extraCost: 0 },
+        },
+      },
+      {
+        id: "repeat",
+        type: "rectangle",
+        x: 240,
+        y: 0,
+        customData: {
+          roiRevenue: { interval: "month", price: 500, conversion: 100 },
+        },
+      },
+      {
+        id: "daily",
+        type: "rectangle",
+        x: 360,
+        y: 0,
+        customData: {
+          roiRevenue: {
+            interval: "day",
+            price: 50,
+            conversion: 10,
+            automationPrice: 100,
+            automationConversion: 0,
+          },
+        },
+      },
+      { type: "frame", children: ["monthly", "legacy", "repeat", "daily"] },
+    ],
+    { regenerateIds: false },
+  );
+  const settings = {
+    ...defaultRoiSettings,
+    runs: 10,
+    automationRuns: 20,
+    workdays: 12,
+  };
+  expect(calculateFrameRoi(scene, settings)).toMatchObject({
+    currentRevenue: 6100,
+    futureRevenue: 9700,
+  });
+  expect(
+    calculateFrameRoi(scene, { ...settings, runs: 0, automationRuns: 0 }),
+  ).toMatchObject({ currentRevenue: 4100, futureRevenue: 5700 });
+  const svg = await exportToSvg(
+    scene,
+    { exportBackground: false, viewBackgroundColor: "#fff" },
+    null,
+    { skipInliningFonts: true },
+  );
+  const labels = Array.from(
+    svg.querySelectorAll("text"),
+    (el) => el.textContent,
+  );
+  expect(labels).toEqual(
+    expect.arrayContaining([
+      "+ €3,000 / month",
+      "5 mins. / run + €200 / run",
+      "+ €500 / month",
+      "+ €50 / day",
+      "1 step with effort, 5 mins. / run, + €200 / run, + €50 / day, + €3,500 / month",
+    ]),
   );
 });

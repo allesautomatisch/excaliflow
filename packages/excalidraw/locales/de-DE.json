@@ -1,6 +1,8 @@
 {
   "roi": {
     "income": "Einnahmen",
+    "dailyRevenue": "Umsatz pro Arbeitstag (€)",
+    "monthlyRevenue": "Umsatz pro Monat (€)",
     "price": "Erlös je Abschluss (€)",
     "conversion": "Anteil der Durchläufe mit Abschluss (%)",
     "removeIncome": "Einnahmen entfernen",

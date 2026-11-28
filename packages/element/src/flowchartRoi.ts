@@ -2,7 +2,8 @@ import { isFlowchartNodeElement } from "./typeChecks";
 
 import type { ExcalidrawElement } from "./types";
 
-export type EffortInterval = "run" | "day" | "month";
+export const roiIntervals = ["run", "day", "month"] as const;
+export type EffortInterval = typeof roiIntervals[number];
 
 export type NodeEffort = {
   minutes: number;
@@ -33,12 +34,14 @@ export const defaultRoiSettings: RoiSettings = {
 };
 
 export type NodeRevenue = {
+  interval: EffortInterval;
   price: number;
   conversion: number;
   automationPrice: number | null;
   automationConversion: number | null;
 };
 export const defaultRevenue: NodeRevenue = {
+  interval: "run",
   price: 0,
   conversion: 100,
   automationPrice: null,
@@ -60,7 +63,7 @@ export const getNodeEffort = (node: ExcalidrawElement): NodeEffort | null => {
   return effort &&
     validNumber(effort.minutes) &&
     validNumber(effort.extraCost) &&
-    ["run", "day", "month"].includes(effort.interval)
+    roiIntervals.includes(effort.interval)
     ? effort
     : null;
 };
@@ -80,6 +83,9 @@ export const getNodeRevenue = (node: ExcalidrawElement): NodeRevenue | null => {
     return null;
   }
   return {
+    interval: roiIntervals.includes(revenue.interval)
+      ? revenue.interval
+      : "run",
     price: revenue.price,
     conversion: revenue.conversion,
     automationPrice: validNumber(revenue.automationPrice)
@@ -89,6 +95,22 @@ export const getNodeRevenue = (node: ExcalidrawElement): NodeRevenue | null => {
       ? revenue.automationConversion
       : null,
   };
+};
+
+export const getRevenuePerInterval = (
+  revenue: NodeRevenue,
+  automated = false,
+) => {
+  const price = automated
+    ? revenue.automationPrice ?? revenue.price
+    : revenue.price;
+  if (revenue.interval !== "run") {
+    return price;
+  }
+  const conversion = automated
+    ? revenue.automationConversion ?? revenue.conversion
+    : revenue.conversion;
+  return price * (conversion / 100);
 };
 
 export const getRoiSettings = (frame: ExcalidrawElement): RoiSettings => {
@@ -128,6 +150,7 @@ export const calculateFrameRoi = (
   let futureRevenue = 0;
   let hasRevenue = false;
   const frequencies = { run: settings.runs, day: settings.workdays, month: 1 };
+  const automatedFrequencies = { ...frequencies, run: automationRuns };
   for (const element of elements) {
     if (element.isDeleted || !isFlowchartNodeElement(element)) {
       continue;
@@ -135,8 +158,7 @@ export const calculateFrameRoi = (
     nodes++;
     const effort = getNodeEffort(element) ?? defaultEffort;
     const frequency = frequencies[effort.interval];
-    const futureFrequency =
-      effort.interval === "run" ? automationRuns : frequency;
+    const futureFrequency = automatedFrequencies[effort.interval];
     const labor = (effort.minutes / 60) * settings.hourlyRate;
     const saving = getNodeTimeSaving(element) ?? settings.timeSaving;
     showAutomation ||= saving !== 0;
@@ -148,11 +170,10 @@ export const calculateFrameRoi = (
     if (revenue) {
       hasRevenue = true;
       currentRevenue +=
-        settings.runs * (revenue.conversion / 100) * revenue.price;
+        getRevenuePerInterval(revenue) * frequencies[revenue.interval];
       futureRevenue +=
-        automationRuns *
-        ((revenue.automationConversion ?? revenue.conversion) / 100) *
-        (revenue.automationPrice ?? revenue.price);
+        getRevenuePerInterval(revenue, true) *
+        automatedFrequencies[revenue.interval];
     }
   }
   return {

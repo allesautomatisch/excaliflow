@@ -24,6 +24,7 @@
 
 ## ROI frames
 
+- Revenue can be per run (price multiplied by conversion) or a fixed amount per workday or month. Node captions show expected current revenue with a plus sign and its interval, and frame captions total it by interval. Existing revenue entries default to per run.
 - Steps may earn revenue per conversion with separate price and conversion assumptions for automation. Blank automation inputs inherit current values. Optional automated monthly volume scales revenue and per-run costs. Show the revenue chart below costs and first-year net results in the editor and image exports. Include both scenarios and assumptions in Markdown.
 - Regular frames display the number of steps with positive effort and their time and fees grouped by original interval in the lower-left corner, independently of ROI chart visibility.
 - With a single editable node selected, M opens effort editing at minutes and Shift+M at the savings override. Tab navigates the fields, Enter commits, and Escape discards the edit.
