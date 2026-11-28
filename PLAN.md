@@ -24,6 +24,7 @@
 
 ## ROI frames
 
+- Regular frames display the number of steps with positive effort and their time and fees grouped by original interval in the lower-left corner, independently of ROI chart visibility.
 - With a single editable node selected, M opens effort editing at minutes and Shift+M at the savings override. Tab navigates the fields, Enter commits, and Escape discards the edit.
 - German Markdown exports include a frame overview with its assigned steps, including unnamed and empty frames. With ROI enabled, show the same assumptions and comparison as the chart, first-year and recurring costs, savings, and effort and effective savings for each step.
 - PNG and SVG exports of a drawing or a selected ROI frame include the visible cost chart and expand to fit it. Saved PNG and SVG views use the same renderer with German labels and currency formatting by default.

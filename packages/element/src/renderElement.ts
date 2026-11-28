@@ -37,6 +37,7 @@ import type {
 } from "@excalidraw/excalidraw/types";
 
 import type {
+  EffortLabel,
   StaticCanvasRenderConfig,
   RenderableElementsMap,
   InteractiveCanvasRenderConfig,
@@ -183,17 +184,23 @@ const drawNodeDetails = (
   drawFlowchartNodeIcon(element, context, renderConfig);
   const label = renderConfig.getNodeCaption?.(element);
   if (label) {
-    context.save();
-    context.font = `${label.fontSize}px ${label.fontFamily}`;
-    context.textAlign = "left";
-    context.textBaseline = "alphabetic";
-    context.fillStyle =
-      renderConfig.theme === THEME.DARK
-        ? applyDarkModeFilter(element.strokeColor)
-        : element.strokeColor;
-    context.fillText(label.text, label.x, label.y);
-    context.restore();
+    drawEffortLabel(context, label, renderConfig.theme, element.strokeColor);
   }
+};
+
+const drawEffortLabel = (
+  context: CanvasRenderingContext2D,
+  label: EffortLabel,
+  theme: AppState["theme"],
+  color: string,
+) => {
+  context.save();
+  context.font = `${label.fontSize}px ${label.fontFamily}`;
+  context.textAlign = "left";
+  context.textBaseline = "alphabetic";
+  context.fillStyle = theme === THEME.DARK ? applyDarkModeFilter(color) : color;
+  context.fillText(label.text, label.x, label.y);
+  context.restore();
 };
 
 const drawNodeDetailsInSceneSpace = (
@@ -976,6 +983,23 @@ export const renderElement = (
         }
 
         context.restore();
+      }
+      if (element.type === "frame" && appState.frameRendering.enabled) {
+        const label = renderConfig.getFrameCaption?.(element);
+        if (label) {
+          context.save();
+          context.translate(
+            element.x + appState.scrollX,
+            element.y + appState.scrollY,
+          );
+          drawEffortLabel(
+            context,
+            label,
+            renderConfig.theme,
+            FRAME_STYLE.captionColor,
+          );
+          context.restore();
+        }
       }
       break;
     }

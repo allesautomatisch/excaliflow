@@ -3,6 +3,8 @@
     "frameDefault": "Frame default",
     "and": "and",
     "caption": {
+      "oneStepWithEffort": "1 step with effort",
+      "stepsWithEffort": "{{count}} steps with effort",
       "minutes": "mins.",
       "hours": "hrs.",
       "run": "run",

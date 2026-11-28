@@ -2,6 +2,7 @@ import type { UserIdleState, EditorInterface } from "@excalidraw/common";
 import type {
   ExcalidrawElement,
   ExcalidrawFlowchartNodeElement,
+  ExcalidrawFrameElement,
   NonDeletedElementsMap,
   NonDeletedExcalidrawElement,
   NonDeletedSceneElementsMap,
@@ -25,15 +26,18 @@ import type { Drawable } from "roughjs/bin/core";
 export type RenderableElementsMap = NonDeletedElementsMap &
   MakeBrand<"RenderableElementsMap">;
 
+export type EffortLabel = {
+  text: string;
+  fontSize: number;
+  fontFamily: string;
+  x: number;
+  y: number;
+};
+
 export type StaticCanvasRenderConfig = {
   canvasBackgroundColor: AppState["viewBackgroundColor"];
-  getNodeCaption?: (node: ExcalidrawFlowchartNodeElement) => {
-    text: string;
-    fontSize: number;
-    fontFamily: string;
-    x: number;
-    y: number;
-  } | null;
+  getNodeCaption?: (node: ExcalidrawFlowchartNodeElement) => EffortLabel | null;
+  getFrameCaption?: (frame: ExcalidrawFrameElement) => EffortLabel | null;
   // extra options passed to the renderer
   // ---------------------------------------------------------------------------
   imageCache: AppClassProperties["imageCache"];
@@ -48,6 +52,7 @@ export type StaticCanvasRenderConfig = {
 };
 
 export type SVGRenderConfig = {
+  getFrameCaption?: StaticCanvasRenderConfig["getFrameCaption"];
   offsetX: number;
   offsetY: number;
   isExporting: boolean;

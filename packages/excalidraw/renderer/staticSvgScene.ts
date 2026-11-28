@@ -52,7 +52,11 @@ import type {
 
 import { getNodeEffortLabel } from "../flowchartRoiLabel";
 
-import type { RenderableElementsMap, SVGRenderConfig } from "../scene/types";
+import type {
+  EffortLabel,
+  RenderableElementsMap,
+  SVGRenderConfig,
+} from "../scene/types";
 import type { AppState, BinaryFiles } from "../types";
 import type { Drawable } from "roughjs/bin/core";
 import type { RoughSVG } from "roughjs/bin/svg";
@@ -243,6 +247,26 @@ const renderElementToSvg = (
       element.opacity) /
     10000;
 
+  const renderEffortLabel = (
+    label: EffortLabel,
+    transform: string,
+    color: string,
+  ) => {
+    const text = svgRoot.ownerDocument.createElementNS(SVG_NS, "text");
+    text.textContent = label.text;
+    text.setAttribute("transform", transform);
+    text.setAttribute("x", String(label.x));
+    text.setAttribute("y", String(label.y));
+    text.setAttribute("font-family", label.fontFamily);
+    text.setAttribute("font-size", String(label.fontSize));
+    text.setAttribute("opacity", String(opacity));
+    text.setAttribute(
+      "fill",
+      renderConfig.theme === THEME.DARK ? applyDarkModeFilter(color) : color,
+    );
+    return text;
+  };
+
   switch (element.type) {
     case "selection": {
       // Since this is used only during editing experience, which is canvas based,
@@ -295,19 +319,10 @@ const renderElementToSvg = (
         }
         const label = getNodeEffortLabel(element);
         if (label) {
-          const text = svgRoot.ownerDocument.createElementNS(SVG_NS, "text");
-          text.textContent = label.text;
-          text.setAttribute("transform", nodes[0].getAttribute("transform")!);
-          text.setAttribute("x", String(label.x));
-          text.setAttribute("y", String(label.y));
-          text.setAttribute("font-family", label.fontFamily);
-          text.setAttribute("font-size", String(label.fontSize));
-          text.setAttribute("opacity", String(opacity));
-          text.setAttribute(
-            "fill",
-            renderConfig.theme === THEME.DARK
-              ? applyDarkModeFilter(element.strokeColor)
-              : element.strokeColor,
+          const text = renderEffortLabel(
+            label,
+            nodes[0].getAttribute("transform")!,
+            element.strokeColor,
           );
           nodes.push(text);
         }
@@ -783,6 +798,19 @@ const renderElementToSvg = (
         rect.setAttribute("stroke-width", FRAME_STYLE.strokeWidth.toString());
 
         addToRoot(rect, element);
+      }
+      if (element.type === "frame" && renderConfig.frameRendering.enabled) {
+        const label = renderConfig.getFrameCaption?.(element);
+        if (label) {
+          addToRoot(
+            renderEffortLabel(
+              label,
+              `translate(${offsetX} ${offsetY})`,
+              FRAME_STYLE.captionColor,
+            ),
+            element,
+          );
+        }
       }
       break;
     }

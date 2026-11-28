@@ -1,32 +1,29 @@
 import { getLineWidth } from "@excalidraw/element/textMeasurements";
+import { isFlowchartNodeElement } from "@excalidraw/element/typeChecks";
 import { getCapsuleRenderableHeight } from "@excalidraw/element/utils";
 
 import type {
+  ExcalidrawElement,
   ExcalidrawFlowchartNodeElement,
+  ExcalidrawFrameElement,
   FontString,
 } from "@excalidraw/element/types";
 
 import { getNodeEffort, getNodeTimeSaving } from "./flowchartRoi";
 import { getLanguage, t } from "./i18n";
 
-import type { NodeEffort } from "./flowchartRoi";
+import type { EffortInterval, NodeEffort } from "./flowchartRoi";
+import type { EffortLabel } from "./scene/types";
 
 const baseSize = 12;
 const effortFontFamily = "sans-serif";
 
-type Label = {
-  text: string;
-  fontSize: number;
-  fontFamily: string;
-  x: number;
-  y: number;
-};
 const cache = new WeakMap<
   ExcalidrawFlowchartNodeElement,
   {
     version: number;
     language: string;
-    label: Label;
+    label: EffortLabel;
   }
 >();
 
@@ -57,6 +54,33 @@ const formatEffort = (effort: NodeEffort, locale: string) => {
   }
   const interval = t(`roi.caption.${effort.interval}`);
   return `${values.join(` ${t("roi.and")} `)} / ${interval}`;
+};
+
+const layoutLabel = (
+  text: string,
+  width: number,
+  height: number,
+  insetX = 0,
+  insetY = 0,
+): EffortLabel => {
+  const padding = Math.min(6, width / 12, height / 12);
+  const x = insetX + padding;
+  const textWidth = getLineWidth(
+    text,
+    `${baseSize}px ${effortFontFamily}` as FontString,
+  );
+  const fontSize = Math.min(
+    baseSize,
+    height / 6,
+    ((width - 2 * x) * baseSize) / Math.max(1, textWidth),
+  );
+  return {
+    text,
+    fontSize,
+    fontFamily: effortFontFamily,
+    x,
+    y: height - insetY - padding,
+  };
 };
 
 export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
@@ -106,24 +130,69 @@ export const getNodeEffortLabel = (node: ExcalidrawFlowchartNodeElement) => {
       insetX = Math.min(20, width / 4);
       break;
   }
-  const padding = Math.min(6, width / 12, height / 12);
-  const x = insetX + padding;
-  const textWidth = getLineWidth(
-    text,
-    `${baseSize}px ${effortFontFamily}` as FontString,
-  );
-  const fontSize = Math.min(
-    baseSize,
-    height / 6,
-    ((width - 2 * x) * baseSize) / Math.max(1, textWidth),
-  );
-  const label = {
-    text,
-    fontSize,
-    fontFamily: effortFontFamily,
-    x,
-    y: height - insetY - padding,
-  };
+  const label = layoutLabel(text, width, height, insetX, insetY);
   cache.set(node, { version: node.version, language, label });
   return label;
+};
+
+const sumFrameEffort = (elements: Iterable<ExcalidrawElement>) => {
+  const frames = new Map<
+    string,
+    { count: number; totals: Map<EffortInterval, NodeEffort> }
+  >();
+  for (const element of elements) {
+    if (
+      !element.frameId ||
+      element.isDeleted ||
+      !isFlowchartNodeElement(element)
+    ) {
+      continue;
+    }
+    const effort = getNodeEffort(element);
+    if (!effort || (!effort.minutes && !effort.extraCost)) {
+      continue;
+    }
+    let frame = frames.get(element.frameId);
+    if (!frame) {
+      frame = { count: 0, totals: new Map() };
+      frames.set(element.frameId, frame);
+    }
+    frame.count++;
+    const total = frame.totals.get(effort.interval);
+    if (total) {
+      total.minutes += effort.minutes;
+      total.extraCost += effort.extraCost;
+    } else {
+      frame.totals.set(effort.interval, { ...effort });
+    }
+  }
+  return frames;
+};
+
+// Collect all assigned steps once per render, including those outside the viewport.
+export const createFrameEffortLabelGetter = (
+  elements: Iterable<ExcalidrawElement>,
+) => {
+  let summaries: ReturnType<typeof sumFrameEffort>;
+  return (frame: ExcalidrawFrameElement) => {
+    summaries ??= sumFrameEffort(elements);
+    const summary = summaries.get(frame.id);
+    if (!summary) {
+      return null;
+    }
+    const language = getLanguage().code;
+    const locale = language.startsWith("__") ? "en" : language;
+    const parts = [
+      summary.count === 1
+        ? t("roi.caption.oneStepWithEffort")
+        : t("roi.caption.stepsWithEffort", { count: summary.count }),
+    ];
+    for (const interval of ["run", "day", "month"] as const) {
+      const effort = summary.totals.get(interval);
+      if (effort) {
+        parts.push(formatEffort(effort, locale));
+      }
+    }
+    return layoutLabel(parts.join(", "), frame.width, frame.height);
+  };
 };

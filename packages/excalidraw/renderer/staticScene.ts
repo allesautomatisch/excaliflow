@@ -29,7 +29,10 @@ import {
   getLinkHandleFromCoords,
 } from "../components/hyperlink/helpers";
 
-import { getNodeEffortLabel } from "../flowchartRoiLabel";
+import {
+  createFrameEffortLabelGetter,
+  getNodeEffortLabel,
+} from "../flowchartRoiLabel";
 
 import { bootstrapCanvas, getNormalizedCanvasDimensions } from "./helpers";
 
@@ -192,7 +195,11 @@ const _renderStaticScene = ({
     return;
   }
 
-  const renderConfig = { ...config, getNodeCaption: getNodeEffortLabel };
+  const renderConfig = {
+    ...config,
+    getNodeCaption: getNodeEffortLabel,
+    getFrameCaption: createFrameEffortLabelGetter(allElementsMap.values()),
+  };
   const { renderGrid = true, isExporting } = renderConfig;
 
   const [normalizedWidth, normalizedHeight] = getNormalizedCanvasDimensions(

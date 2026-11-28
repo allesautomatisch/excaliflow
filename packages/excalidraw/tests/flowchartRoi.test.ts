@@ -230,3 +230,52 @@ it("includes a freely positioned ROI card above and left of a frame in its SVG v
     `0 0 ${520 + frame.width} ${350 + frame.height}`,
   );
 });
+
+it("exports frame effort grouped by interval and counts each contributing step once, even with the ROI chart hidden", async () => {
+  const step = (
+    id: string,
+    interval: "month" | "run" | "day",
+    minutes: number,
+    extraCost: number,
+  ) => ({
+    id,
+    type: "rectangle" as const,
+    x: 40,
+    y: 40,
+    customData: { roiEffort: { minutes, extraCost, interval } },
+  });
+  const elements = convertToExcalidrawElements(
+    [
+      step("fee", "month", 0, 200),
+      step("first", "run", 30, 0),
+      step("second", "run", 10, 5),
+      step("zero", "day", 0, 0),
+      step("other", "day", 70, 0),
+      {
+        id: "unset",
+        type: "ellipse",
+        x: 5,
+        y: 5,
+        customData: { roiTimeSaving: 100 },
+      },
+      { type: "frame", children: ["fee", "first", "second", "zero", "unset"] },
+      { type: "frame", children: ["other"] },
+      { type: "frame", children: [] },
+    ],
+    { regenerateIds: false },
+  );
+  const svg = await exportToSvg(
+    elements,
+    { exportBackground: false, viewBackgroundColor: "#fff" },
+    null,
+    { skipInliningFonts: true },
+  );
+  const captions = Array.from(
+    svg.querySelectorAll("text"),
+    (el) => el.textContent,
+  ).filter((text) => text?.includes("with effort"));
+  expect(captions).toEqual([
+    "3 steps with effort, 40 mins. and €5 / run, €200 / month",
+    "1 step with effort, 1:10 hrs. / day",
+  ]);
+});

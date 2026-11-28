@@ -56,6 +56,7 @@ import { getDefaultAppState } from "../appState";
 import { base64ToString, decode, encode, stringToBase64 } from "../data/encode";
 import { serializeAsJSON } from "../data/json";
 
+import { createFrameEffortLabelGetter } from "../flowchartRoiLabel";
 import { getRoiCards, ROI_CARD_WIDTH } from "../flowchartRoi";
 import { getRoiCardPosition } from "../roiCardPlacement";
 import {
@@ -562,6 +563,7 @@ export const exportToSvg = async (
       isExporting: true,
       exportWithDarkMode,
       renderEmbeddables,
+      getFrameCaption: createFrameEffortLabelGetter(elements),
       frameRendering,
       canvasBackgroundColor: viewBackgroundColor,
       embedsValidationStatus: renderEmbeddables

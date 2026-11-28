@@ -3,6 +3,8 @@
     "frameDefault": "Frame-Annahme",
     "and": "und",
     "caption": {
+      "oneStepWithEffort": "1 Schritt mit Aufwand",
+      "stepsWithEffort": "{{count}} Schritte mit Aufwand",
       "minutes": "Mins.",
       "hours": "Std.",
       "run": "Durchlauf",
