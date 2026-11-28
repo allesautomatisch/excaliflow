@@ -45,7 +45,7 @@ const formatRevenue = (
   amount: number,
   interval: EffortInterval,
   locale: string,
-) => `+ ${formatMoney(amount, locale)} / ${t(`roi.caption.${interval}`)}`;
+) => `${formatMoney(amount, locale)} / ${t(`roi.caption.${interval}`)}`;
 
 const formatEffort = (effort: NodeEffort, locale: string) => {
   const values = [];

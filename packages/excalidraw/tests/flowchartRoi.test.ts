@@ -507,11 +507,11 @@ it("keeps monthly revenue fixed and previews current revenue grouped by interval
   );
   expect(labels).toEqual(
     expect.arrayContaining([
-      "+ €3,000 / month",
-      "5 mins. / run + €200 / run",
-      "+ €500 / month",
-      "+ €50 / day",
-      "1 step with effort, 5 mins. / run, + €200 / run, + €50 / day, + €3,500 / month",
+      "€3,000 / month",
+      "5 mins. / run €200 / run",
+      "€500 / month",
+      "€50 / day",
+      "1 step with effort, 5 mins. / run, €200 / run, €50 / day, €3,500 / month",
     ]),
   );
 });

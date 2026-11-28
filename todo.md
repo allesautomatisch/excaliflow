@@ -4,7 +4,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 
 ## ROI frames
 
-- [x] Add workday and monthly revenue and show positive-sign revenue captions on steps and frames in the editor and image exports.
+- [x] Add workday and monthly revenue and show revenue amounts and their intervals on steps and frames in the editor and image exports.
 - [x] Model step revenue and automated throughput and show both charts and net results together in the editor and exports.
 - [x] Show a lower-left frame effort summary grouped by run, day and month in the editor and image exports.
 - [x] Toggle frame ROI with R and edit node effort or savings with M or Shift+M.
