@@ -179,7 +179,6 @@
     padding: 0.5rem 0.625rem;
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
     gap: 0.75rem;
     cursor: pointer;
     color: inherit;
@@ -199,6 +198,7 @@
   }
 
   .LoadDialog__rowName {
+    flex: 1;
     font-weight: 500;
     color: var(--text-primary-color);
     min-width: 0;
@@ -207,17 +207,8 @@
     white-space: nowrap;
   }
 
-  .LoadDialog__rowProject {
-    flex: 1 1 auto;
-    min-width: 0;
-    color: var(--text-muted-color);
-    font-size: 0.75rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .LoadDialog__rowUpdated {
+    flex-shrink: 0;
     white-space: nowrap;
     color: var(--text-muted-color);
   }
@@ -257,8 +248,18 @@
   }
 
   @include isMobile {
+    .LoadDialog__dialog .Modal__content > .Island {
+      padding: 1rem 0.75rem;
+    }
+
     .LoadDialog {
       max-height: 80vh;
+    }
+
+    .LoadDialog__header,
+    .LoadDialog__content,
+    .LoadDialog__footer {
+      padding-inline: 0.5rem;
     }
 
     .LoadDialog__header h2 {

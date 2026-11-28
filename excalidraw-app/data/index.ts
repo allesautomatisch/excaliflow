@@ -223,6 +223,7 @@ export type BackendDrawingListItem = {
   size_bytes: number;
   project_id?: string | number | null;
   project_name?: string | null;
+  path?: string | null;
   created_at: string;
   updated_at: string;
   encryption_key?: string;
@@ -234,7 +235,7 @@ export type BackendProjectListItem = {
   company_name?: string | null;
 };
 
-export const toDrawingSlug = (name: string) => {
+const toDrawingSlug = (name: string) => {
   return name
     .trim()
     .normalize("NFKD")
@@ -452,35 +453,45 @@ export const listDrawingsFromBackend = async ({
   return drawings;
 };
 
-export const getDrawingBySlug = async (
-  slug: string,
+export const getDrawingByPath = async (
+  pathname: string,
 ): Promise<BackendDrawingListItem | null> => {
-  const targetSlug = toDrawingSlug(slug);
-  if (!targetSlug) {
+  const segments = pathname.replace(/^\/|\/+$/g, "").split("/");
+  if (segments.length > 2 || segments.some((segment) => !segment)) {
     return null;
   }
 
-  const queryCandidates = Array.from(
-    new Set([slug, slug.replace(/-/g, " ")]),
-  ).filter(Boolean);
-  const drawingPages = await Promise.all(
-    queryCandidates.map((query) =>
-      listDrawingsFromBackend({
-        q: query,
-        includeEncryptionKey: true,
-      }),
-    ),
-  );
-  const drawings = drawingPages.flatMap((batch) => batch);
+  let slugs: string[];
+  try {
+    slugs = segments.map(decodeURIComponent);
+  } catch {
+    return null;
+  }
 
-  return (
-    drawings.find((drawing) => {
-      if (!drawing.name) {
-        return false;
-      }
-      return toDrawingSlug(drawing.name) === targetSlug;
-    }) || null
+  const [drawing, project] = slugs.reverse();
+  const drawingSlug = toDrawingSlug(drawing);
+  const projectSlug =
+    project &&
+    (/^~[0-9a-f]*$/.test(project) ? project : toDrawingSlug(project));
+  if (!drawingSlug || (project !== undefined && !projectSlug)) {
+    return null;
+  }
+
+  const response = await fetch(
+    getBackendV2Url(
+      `drawings/by-slug/${drawingSlug}${projectSlug ? `/${projectSlug}` : ""}`,
+    ).toString(),
+    { headers: { Accept: "application/json" } },
   );
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(
+      `${t("alerts.importBackendFailed")} (HTTP ${response.status})`,
+    );
+  }
+  return response.json();
 };
 
 type ExportToBackendResult =
@@ -491,6 +502,7 @@ type SaveToBackendResult = {
   id: string | null;
   encryptionKey: string | null;
   errorMessage: string | null;
+  path?: string | null;
 };
 
 const persistDrawingToBackend = async ({
@@ -545,6 +557,7 @@ const persistDrawingToBackend = async ({
     ok: response.ok,
     status: response.status,
     id,
+    path: typeof json.path === "string" ? json.path : null,
     errorClass,
     message,
   };
@@ -595,7 +608,7 @@ export const saveToBackend = async (
       maxBytes: DRAWING_FILE_UPLOAD_MAX_BYTES,
     });
 
-    const { ok, status, id, errorClass, message } =
+    const { ok, status, id, path, errorClass, message } =
       await persistDrawingToBackend({
         payload,
         encryptionKey,
@@ -636,7 +649,7 @@ export const saveToBackend = async (
         }
       }
 
-      return { id, encryptionKey, errorMessage: null };
+      return { id, path, encryptionKey, errorMessage: null };
     }
 
     if (errorClass === "RequestTooLargeError") {

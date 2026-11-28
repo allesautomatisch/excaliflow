@@ -15,7 +15,10 @@ it("completes named backend saves and retains image export preferences", async (
   const fetchSpy = vi
     .spyOn(window, "fetch")
     .mockResolvedValueOnce(
-      new Response(JSON.stringify({ id: "saved-flow" }), { status: 201 }),
+      new Response(
+        JSON.stringify({ id: "saved-flow", path: "/kunde-nord/flow" }),
+        { status: 201 },
+      ),
     )
     .mockResolvedValueOnce(new Response(null, { status: 204 }));
   const result = await saveToBackend(
@@ -30,11 +33,18 @@ it("completes named backend saves and retains image export preferences", async (
     {},
     {
       drawingName: "Flow",
+      projectId: "123",
       persistEncryptionKey: true,
       invalidateImageCache: true,
     },
   );
   expect(result.errorMessage).toBeNull();
+  expect(result.path).toBe("/kunde-nord/flow");
+  expect(
+    new URL(fetchSpy.mock.calls[0][0].toString()).searchParams.get(
+      "project_id",
+    ),
+  ).toBe("123");
   const request = fetchSpy.mock.calls[0][1]!;
   const { data } = await decompressData(
     new Uint8Array(request.body as ArrayBuffer),

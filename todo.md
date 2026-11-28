@@ -4,6 +4,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 
 ## ROI frames
 
+- [x] Include visible ROI charts at their saved positions in PNG downloads, previews, and saved PNG views.
 - [x] Include frames and their steps in Markdown exports and report assumptions, annual costs, and step estimates for enabled ROI frames.
 - [x] Render saved SVG views with German labels and amounts by default. Label the ROI count in the editor and SVG as steps.
 - [x] Count nodes with no saved effort at zero cost and remove the example-effort note from the editor and SVG.
@@ -159,8 +160,10 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 - [ ] Keep Vite + Basic-auth proxy running; auto-restart if killed
 - [x] Keep TypeScript checker at 0 errors
 - [x] Add project-aware Flow backend save/load support with nullable project filtering
+- [x] Scope drawing editor and public export links by project slug and preserve legacy root links
 - [x] Default the load dialog to the `Alles Automatisch` project when no flow is open
 - [x] Group the load dialog project menu with ordered root projects and a hover/click/keyboard-accessible `Kunden` submenu
+- [x] Reduce phone load dialog margins and show only drawing names and compact timestamps in the rows.
 - [x] Persist encrypted clipboard/imported images with Flow backend drawings and restore them on load
 
 ## QoL

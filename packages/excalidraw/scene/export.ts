@@ -58,7 +58,11 @@ import { serializeAsJSON } from "../data/json";
 
 import { getRoiCards, ROI_CARD_WIDTH } from "../flowchartRoi";
 import { getRoiCardPosition } from "../roiCardPlacement";
-import { renderRoiCardSvg, ROI_SVG_HEIGHT } from "../renderer/roiCardSvg";
+import {
+  drawRoiCardOnCanvas,
+  renderRoiCardSvg,
+  ROI_SVG_HEIGHT,
+} from "../renderer/roiCardSvg";
 
 import { Fonts } from "../fonts";
 
@@ -176,6 +180,62 @@ const prepareElementsForRender = ({
   return nextElements;
 };
 
+const getImageExportLayout = (
+  elements: readonly NonDeletedExcalidrawElement[],
+  exportingFrame: ExcalidrawFrameLikeElement | null | undefined,
+  frameRendering: AppState["frameRendering"],
+  exportWithDarkMode: boolean,
+  padding: number,
+) => {
+  const elementsForRender = prepareElementsForRender({
+    elements,
+    exportingFrame,
+    exportWithDarkMode,
+    frameRendering,
+  });
+
+  const exportPadding = exportingFrame ? 0 : padding;
+
+  const [sceneX, sceneY, sceneWidth, sceneHeight] = getCanvasSize(
+    exportingFrame ? [exportingFrame] : getRootElements(elementsForRender),
+    exportPadding,
+  );
+  const cards = frameRendering.enabled
+    ? getRoiCards(exportingFrame ? [exportingFrame] : elements, elements).map(
+        (card) => ({
+          ...card,
+          ...getRoiCardPosition(card.frame, ROI_SVG_HEIGHT),
+        }),
+      )
+    : [];
+  let minX = sceneX;
+  let minY = sceneY;
+  let maxX = sceneX + sceneWidth - 2 * exportPadding;
+  let maxY = sceneY + sceneHeight - 2 * exportPadding;
+  for (const card of cards) {
+    minX = Math.min(minX, card.x);
+    minY = Math.min(minY, card.y);
+    maxX = Math.max(maxX, card.x + ROI_CARD_WIDTH);
+    maxY = Math.max(maxY, card.y + ROI_SVG_HEIGHT);
+  }
+  const width = maxX - minX + 2 * exportPadding;
+  const height = maxY - minY + 2 * exportPadding;
+
+  const offsetX = -minX + exportPadding;
+  const offsetY = -minY + exportPadding;
+
+  const crop =
+    exportingFrame && cards.length
+      ? {
+          x: sceneX + offsetX,
+          y: sceneY + offsetY,
+          width: sceneWidth,
+          height: sceneHeight,
+        }
+      : undefined;
+  return { elementsForRender, cards, width, height, offsetX, offsetY, crop };
+};
+
 export const exportToCanvas = async (
   elements: readonly NonDeletedExcalidrawElement[],
   appState: AppState,
@@ -217,21 +277,14 @@ export const exportToCanvas = async (
     frameRendering.clip = false;
   }
 
-  const elementsForRender = prepareElementsForRender({
-    elements,
-    exportingFrame,
-    exportWithDarkMode: appState.exportWithDarkMode,
-    frameRendering,
-  });
-
-  if (exportingFrame) {
-    exportPadding = 0;
-  }
-
-  const [minX, minY, width, height] = getCanvasSize(
-    exportingFrame ? [exportingFrame] : getRootElements(elementsForRender),
-    exportPadding,
-  );
+  const { elementsForRender, cards, width, height, offsetX, offsetY, crop } =
+    getImageExportLayout(
+      elements,
+      exportingFrame,
+      frameRendering,
+      appState.exportWithDarkMode,
+      exportPadding,
+    );
 
   const { canvas, scale = 1 } = createCanvas(width, height);
 
@@ -247,6 +300,7 @@ export const exportToCanvas = async (
 
   renderStaticScene({
     canvas,
+    exportCrop: crop,
     rc: rough.canvas(canvas),
     elementsMap: toBrandedType<RenderableElementsMap>(
       arrayToMap(elementsForRender),
@@ -260,8 +314,8 @@ export const exportToCanvas = async (
       ...appState,
       frameRendering,
       viewBackgroundColor: exportBackground ? viewBackgroundColor : null,
-      scrollX: -minX + exportPadding,
-      scrollY: -minY + exportPadding,
+      scrollX: offsetX,
+      scrollY: offsetY,
       zoom: defaultAppState.zoom,
       shouldCacheIgnoreZoom: false,
       theme: appState.exportWithDarkMode ? THEME.DARK : THEME.LIGHT,
@@ -279,6 +333,19 @@ export const exportToCanvas = async (
     },
   });
 
+  if (cards.length) {
+    const ctx = canvas.getContext("2d")!;
+    for (const card of cards) {
+      await drawRoiCardOnCanvas(
+        ctx,
+        card,
+        card.x + offsetX,
+        card.y + offsetY,
+        scale,
+        appState.exportWithDarkMode,
+      );
+    }
+  }
   return canvas;
 };
 
@@ -316,7 +383,7 @@ export const exportToSvg = async (
     appState.frameRendering ?? null,
   );
 
-  let {
+  const {
     exportPadding = DEFAULT_EXPORT_PADDING,
     exportWithDarkMode = false,
     viewBackgroundColor,
@@ -326,44 +393,14 @@ export const exportToSvg = async (
 
   const { exportingFrame = null } = opts || {};
 
-  const elementsForRender = prepareElementsForRender({
-    elements,
-    exportingFrame,
-    exportWithDarkMode,
-    frameRendering,
-  });
-
-  if (exportingFrame) {
-    exportPadding = 0;
-  }
-
-  const [sceneX, sceneY, sceneWidth, sceneHeight] = getCanvasSize(
-    exportingFrame ? [exportingFrame] : getRootElements(elementsForRender),
-    exportPadding,
-  );
-  const cards = frameRendering.enabled
-    ? getRoiCards(exportingFrame ? [exportingFrame] : elements, elements).map(
-        (card) => ({
-          ...card,
-          ...getRoiCardPosition(card.frame, ROI_SVG_HEIGHT),
-        }),
-      )
-    : [];
-  let minX = sceneX;
-  let minY = sceneY;
-  let maxX = sceneX + sceneWidth - 2 * exportPadding;
-  let maxY = sceneY + sceneHeight - 2 * exportPadding;
-  for (const card of cards) {
-    minX = Math.min(minX, card.x);
-    minY = Math.min(minY, card.y);
-    maxX = Math.max(maxX, card.x + ROI_CARD_WIDTH);
-    maxY = Math.max(maxY, card.y + ROI_SVG_HEIGHT);
-  }
-  const width = maxX - minX + 2 * exportPadding;
-  const height = maxY - minY + 2 * exportPadding;
-
-  const offsetX = -minX + exportPadding;
-  const offsetY = -minY + exportPadding;
+  const { elementsForRender, cards, width, height, offsetX, offsetY, crop } =
+    getImageExportLayout(
+      elements,
+      exportingFrame,
+      frameRendering,
+      exportWithDarkMode,
+      exportPadding,
+    );
 
   // ---------------------------------------------------------------------------
   // initialize SVG root element
@@ -500,15 +537,15 @@ export const exportToSvg = async (
   // A frame-only export normally clips at the root viewport. Keep that crop
   // for scene elements when extending the outer SVG to fit the docked card.
   let sceneRoot = svgRoot;
-  if (exportingFrame && cards.length) {
+  if (crop) {
     sceneRoot = document.createElementNS(SVG_NS, "svg");
-    sceneRoot.setAttribute("x", String(sceneX + offsetX));
-    sceneRoot.setAttribute("y", String(sceneY + offsetY));
-    sceneRoot.setAttribute("width", String(sceneWidth));
-    sceneRoot.setAttribute("height", String(sceneHeight));
+    sceneRoot.setAttribute("x", String(crop.x));
+    sceneRoot.setAttribute("y", String(crop.y));
+    sceneRoot.setAttribute("width", String(crop.width));
+    sceneRoot.setAttribute("height", String(crop.height));
     sceneRoot.setAttribute(
       "viewBox",
-      `${sceneX + offsetX} ${sceneY + offsetY} ${sceneWidth} ${sceneHeight}`,
+      `${crop.x} ${crop.y} ${crop.width} ${crop.height}`,
     );
     sceneRoot.setAttribute("overflow", "hidden");
     svgRoot.appendChild(sceneRoot);
@@ -626,10 +663,15 @@ export const getExportSize = (
   elements: readonly NonDeletedExcalidrawElement[],
   exportPadding: number,
   scale: number,
+  exportingFrame: ExcalidrawFrameLikeElement | null = null,
+  frameRendering: AppState["frameRendering"] | null = null,
 ): [number, number] => {
-  const [, , width, height] = getCanvasSize(elements, exportPadding).map(
-    (dimension) => Math.trunc(dimension * scale),
+  const { width, height } = getImageExportLayout(
+    elements,
+    exportingFrame,
+    getFrameRenderingConfig(exportingFrame, frameRendering),
+    false,
+    exportPadding,
   );
-
-  return [width, height];
+  return [Math.trunc(width * scale), Math.trunc(height * scale)];
 };

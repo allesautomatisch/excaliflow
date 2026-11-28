@@ -129,11 +129,10 @@ import {
   getCollaborationLinkData,
   importFromBackend,
   isCollaborationLink,
-  getDrawingBySlug,
+  getDrawingByPath,
   listDrawingsFromBackend,
   listProjectsFromBackend,
   loadFilesFromBackend,
-  toDrawingSlug,
   saveToBackend,
 } from "./data";
 
@@ -296,41 +295,24 @@ if (window.self !== window.top) {
   }
 }
 
-const getPathnameDrawingSlug = () => {
+const getPathnameDrawingPath = () => {
   const pathname = window.location.pathname.replace(/\/+$/, "");
-
-  if (!pathname || pathname === "/") {
-    return null;
-  }
-
-  if (pathname === "/excalidraw-plus-export") {
-    return null;
-  }
-
-  const slug = pathname.split("/").pop() || "";
-  try {
-    return decodeURIComponent(slug).trim() || null;
-  } catch {
-    return slug.trim() || null;
-  }
+  return pathname && pathname !== "/excalidraw-plus-export" ? pathname : null;
 };
 
-const updateBrowserRoute = (drawingName?: string | null) => {
+const updateBrowserRoute = (
+  path: string | null,
+  replaceDrawingSource = false,
+) => {
   const currentUrl = new URL(window.location.href);
-  const slug = toDrawingSlug(drawingName || "");
-  currentUrl.pathname = slug ? `/${slug}` : "/";
-  window.history.replaceState({}, APP_NAME, currentUrl);
-};
-
-const isDefaultUntitledDrawingName = (name: string) => {
-  const drawingName = name.trim();
-  const defaultPrefix = `${t("labels.untitled")}-`;
-  if (!drawingName.startsWith(defaultPrefix)) {
-    return false;
+  currentUrl.pathname = path ?? "/";
+  if (replaceDrawingSource) {
+    currentUrl.searchParams.delete("id");
+    if (/^#(?:json|url)=/.test(currentUrl.hash)) {
+      currentUrl.hash = "";
+    }
   }
-
-  const trailing = drawingName.slice(defaultPrefix.length);
-  return /^\d{4}-\d{2}-\d{2}-\d{4}$/.test(trailing);
+  window.history.replaceState({}, APP_NAME, currentUrl);
 };
 
 const shareableLinkConfirmDialog = {
@@ -365,22 +347,30 @@ const initializeScene = async (opts: {
   );
   const isShareLinkLoad = Boolean(jsonBackendMatch);
   const externalUrlMatch = window.location.hash.match(/^#url=(.*)$/);
-  const pathnameDrawingSlug = getPathnameDrawingSlug();
+  const drawingPath = getPathnameDrawingPath();
   let roomLinkData = getCollaborationLinkData(window.location.href);
   const hasUrlDrawingSource = Boolean(
-    id ||
-      jsonBackendMatch ||
-      externalUrlMatch ||
-      roomLinkData ||
-      pathnameDrawingSlug,
+    id || jsonBackendMatch || externalUrlMatch || roomLinkData || drawingPath,
   );
   const localDataState = hasUrlDrawingSource ? null : importFromLocalStorage();
-  const drawingFromSlug =
-    !roomLinkData && pathnameDrawingSlug
-      ? !jsonBackendMatch
-        ? await getDrawingBySlug(pathnameDrawingSlug)
-        : null
-      : null;
+  let drawingFromPath: BackendDrawingListItem | null = null;
+  if (drawingPath && !roomLinkData && !jsonBackendMatch) {
+    try {
+      drawingFromPath = await getDrawingByPath(drawingPath);
+      if (!drawingFromPath) {
+        return {
+          scene: { appState: { errorMessage: t("alerts.invalidSceneUrl") } },
+          isExternalScene: false,
+        };
+      }
+    } catch (error) {
+      console.error(error);
+      return {
+        scene: { appState: { errorMessage: t("alerts.importBackendFailed") } },
+        isExternalScene: false,
+      };
+    }
+  }
 
   let scene: Omit<
     RestoredDataState,
@@ -426,8 +416,8 @@ const initializeScene = async (opts: {
         );
         importedAppState = imported.appState;
         importedElements = imported.elements;
-      } else if (drawingFromSlug) {
-        if (!drawingFromSlug.encryption_key) {
+      } else if (drawingFromPath) {
+        if (!drawingFromPath.encryption_key) {
           return {
             scene: {
               appState: {
@@ -441,8 +431,8 @@ const initializeScene = async (opts: {
         }
 
         const imported = await importFromBackend(
-          drawingFromSlug.id,
-          drawingFromSlug.encryption_key,
+          drawingFromPath.id,
+          drawingFromPath.encryption_key,
         );
         importedAppState = imported.appState;
         importedElements = imported.elements;
@@ -454,8 +444,8 @@ const initializeScene = async (opts: {
           localDataState?.appState,
         );
 
-        if (drawingFromSlug?.name) {
-          restoredAppState.name = drawingFromSlug.name;
+        if (drawingFromPath?.name) {
+          restoredAppState.name = drawingFromPath.name;
         }
 
         scene = {
@@ -468,12 +458,8 @@ const initializeScene = async (opts: {
           ),
           appState: restoredAppState,
         };
-        updateBrowserRoute(restoredAppState.name);
       }
       scene.scrollToContent = true;
-      if (!roomLinkData) {
-        updateBrowserRoute(scene.appState?.name);
-      }
     } else {
       // https://github.com/excalidraw/excalidraw/issues/1919
       if (document.hidden) {
@@ -557,7 +543,7 @@ const initializeScene = async (opts: {
           id: jsonBackendMatch[1],
           key: jsonBackendMatch[2],
         }
-      : { scene, isExternalScene: false, backendDrawing: drawingFromSlug };
+      : { scene, isExternalScene: false, backendDrawing: drawingFromPath };
   }
   return { scene: null, isExternalScene: false };
 };
@@ -608,19 +594,9 @@ const ExcalidrawWrapper = () => {
     );
   }, [excalidrawAPI]);
 
-  const isDrawingPersistedRef = useRef<boolean>(
-    Boolean(getPathnameDrawingSlug()),
-  );
-
   const updateWindowTitle = (name?: string | null) => {
     const drawingName = (name ?? "").trim();
     document.title = drawingName ? `${drawingName} | ${APP_NAME}` : APP_NAME;
-    if (
-      isDrawingPersistedRef.current &&
-      !isDefaultUntitledDrawingName(drawingName)
-    ) {
-      updateBrowserRoute(drawingName);
-    }
   };
 
   const [, setShareDialogState] = useAtom(shareDialogStateAtom);
@@ -829,10 +805,9 @@ const ExcalidrawWrapper = () => {
       if (data.backendDrawing || data.isExternalScene) {
         setCurrentProjectFromDrawing(data.backendDrawing ?? {});
       }
-      isDrawingPersistedRef.current =
-        isDrawingPersistedRef.current ||
-        data.isExternalScene ||
-        Boolean(getPathnameDrawingSlug());
+      if (data.backendDrawing?.path) {
+        updateBrowserRoute(data.backendDrawing.path);
+      }
       loadImages(data, /* isInitialLoad */ true);
       initialStatePromiseRef.current.promise.resolve(data.scene);
     });
@@ -869,8 +844,9 @@ const ExcalidrawWrapper = () => {
           if (data.backendDrawing || data.isExternalScene) {
             setCurrentProjectFromDrawing(data.backendDrawing ?? {});
           }
-          isDrawingPersistedRef.current =
-            isDrawingPersistedRef.current || data.isExternalScene;
+          if (data.backendDrawing?.path) {
+            updateBrowserRoute(data.backendDrawing.path);
+          }
           loadImages(data);
           if (data.scene) {
             excalidrawAPI.updateScene({
@@ -899,7 +875,7 @@ const ExcalidrawWrapper = () => {
               /^#json=([a-zA-Z0-9_-]+),([a-zA-Z0-9_-]+)$/,
             ) ||
             window.location.hash.match(/^#url=(.*)$/) ||
-            getPathnameDrawingSlug() ||
+            getPathnameDrawingPath() ||
             getCollaborationLinkData(window.location.href),
         );
         if (hasUrlDrawingSource) {
@@ -1031,10 +1007,6 @@ const ExcalidrawWrapper = () => {
     appState: AppState,
     files: BinaryFiles,
   ) => {
-    if (!elements.length && isDefaultUntitledDrawingName(appState.name || "")) {
-      isDrawingPersistedRef.current = false;
-    }
-
     updateWindowTitle(appState.name);
 
     const elementsHash = hashElementsVersion(elements);
@@ -1167,7 +1139,7 @@ const ExcalidrawWrapper = () => {
       const drawingName =
         (drawingNameOverride ?? appState.name ?? "").trim() || null;
 
-      const { id, errorMessage } = await saveToBackend(
+      const { id, path, errorMessage } = await saveToBackend(
         exportedElements,
         {
           ...appState,
@@ -1197,7 +1169,7 @@ const ExcalidrawWrapper = () => {
           backendId: id,
         };
         setDrawingAsSaved(exportedElements);
-        isDrawingPersistedRef.current = true;
+        updateBrowserRoute(path ?? null, true);
         setCurrentBackendProjectId(projectIdOverride ?? null);
         setCurrentBackendProjectName(
           resolveBackendProjectName(projectIdOverride ?? null) ??
@@ -1268,12 +1240,11 @@ const ExcalidrawWrapper = () => {
       backendId: null,
       loading: false,
     };
-    isDrawingPersistedRef.current = false;
     setCurrentBackendProjectId(undefined);
     setCurrentBackendProjectName(null);
     setBackendSaveProjectId(null);
     setBackendDrawingName(null);
-    updateBrowserRoute(null);
+    updateBrowserRoute(null, true);
   }, []);
 
   const onLoadDrawing = useCallback(
@@ -1318,7 +1289,7 @@ const ExcalidrawWrapper = () => {
           restoredAppState.name = drawingName;
         }
         updateWindowTitle(restoredAppState.name);
-        isDrawingPersistedRef.current = true;
+        updateBrowserRoute(drawing.path ?? null, true);
         setCurrentProjectFromDrawing(drawing);
         setDrawingAsSaved(restoredElements);
 

@@ -71,7 +71,8 @@ This endpoint accepts raw encrypted binary payload and optional metadata for nam
   - input: `project_id`
   - input/header: `encryption_key`, header `X-Drawing-Key`
 - Response:
-  - on success: `{ "id": "<string>" }`
+  - on success: `{ "id": "<string>", "path": "/<project-slug>/<drawing-slug>" }` for a named drawing in a project
+  - `path` is `/<drawing-slug>` for an unassigned drawing with a slug. An unnamed snapshot returns only `id`.
 - Status codes:
   - `201` when a new row is created
   - `200` when existing drawing row is updated by same `(name, owner_id, project_id)`
@@ -117,7 +118,7 @@ X-Drawing-Key: random-key-string
   - `include_encryption_key` optional boolean
 - Response:
   - `200` with:
-    - `items`: array of `{ id, name, size_bytes, created_at, updated_at, encryption_key? }`
+    - `items`: array of `{ id, name, size_bytes, project_id, project_name, path, created_at, updated_at, encryption_key? }`
     - `meta`: `{ page, per_page, total, has_more_pages, next_cursor }`
 
 Example:
@@ -130,7 +131,7 @@ GET /api/v2?owner_id=123&per_page=25&q=sketch&cursor=2
 
 - Method: `GET`
 - Returns metadata only:
-  - `id`, `name`, `size_bytes`, `created_at`, `updated_at`
+  - `id`, `name`, `size_bytes`, `project_id`, `project_name`, `path`, `created_at`, `updated_at`
 
 ## 5) Error contract
 
@@ -150,7 +151,7 @@ In `excaliflow` the backend save/load endpoints are consumed with:
 For the load dialog, use:
 
 - `GET /api/v2` to build entries by `name` and `updated_at`
-- open selected drawing by calling existing Excalidraw load flow (`#json={id},{key}`)
+- load the selected drawing by ID using its encryption key and display its canonical `path` in the address bar
 
 If you do not persist `encryption_key` server-side, key retention is still local in the frontend mapping.
 
@@ -213,7 +214,9 @@ The public export deployment was completed on 2026-10-01. All four formats were 
 
 ## Stable PNG, SVG and Markdown flow URLs
 
-`/<drawing-slug>.png`, `/<drawing-slug>.svg` and `/<drawing-slug>.md` are public, lazy-generated exports of the last backend drawing. Requests proxy to `GET /api/v2/flow-images/{slug}.{format}`. A cache miss uses the same browser exporter as the image dialog, including attached images and saved background, dark mode, embedded-scene and scale preferences. It exports the whole drawing. Existing drawings without saved preferences use exporter defaults until their next backend save. The server cache defaults to Laravel's private local disk at `storage/app/private/drawings/image-cache/<drawing-id>.png` and `.svg` / `.md`.
+Public PNG, SVG and Markdown exports append the extension to the editor path. An assigned drawing uses `/<project-slug>/<drawing-slug>.<format>` and an unassigned drawing uses `/<drawing-slug>.<format>`. The proxy forwards both forms under `GET /api/v2/flow-images/`. Laravel derives the project slug from its current name. Existing root links first look for an unassigned drawing, then fall back to the most recently updated match across projects. The authenticated editor lookup at `GET /api/v2/drawings/by-slug/{slug}/{project?}` uses the same rules and returns the canonical `path`.
+
+A cache miss uses the same browser exporter as the image dialog, including attached images and saved background, dark mode, embedded-scene and scale preferences. It exports the whole drawing. Existing drawings without saved preferences use exporter defaults until their next backend save. The server cache defaults to Laravel's private local disk at `storage/app/private/drawings/image-cache/<drawing-id>.png` and `.svg` / `.md`.
 
 Only the Save to Flow backend button requests `DELETE /api/v2/drawings/{drawing}/image-cache` after all uploads succeed. JSON `revision` is the SHA-256 of the encrypted payload; a superseded save returns 409. This deletes all three formats under the renderer's lock. Local saves, manual server exports, share-link creation and unsaved edits do not invalidate them. Image responses use `Cache-Control: no-store`, so a browser or CDN cannot retain an older image after invalidation. Existing dated `/exports/` links keep their immutable behavior.
 
@@ -224,7 +227,7 @@ Markdown returns `text/markdown; charset=UTF-8` without an HTML wrapper and uses
 Add these locations to the **Flow frontend** server block alongside the existing API and `/exports/` proxies (replace the upstream with your existing Laravel upstream). Insert this before any general static-image regex location. Static files such as `favicon.svg` retain precedence:
 
 ```nginx
-location ~ ^/[a-z0-9]+(-[a-z0-9]+)*\.(png|svg|md)$ {
+location ~ ^/(([a-z0-9]+(-[a-z0-9]+)*|~[0-9a-f]*)/)?[a-z0-9]+(-[a-z0-9]+)*\.(png|svg|md)$ {
     try_files $uri @flow_image;
 }
 
@@ -242,6 +245,6 @@ location @flow_image {
 }
 ```
 
-Vite, Docker Nginx and Vercel routing are included in this repository. The PWA navigation fallback excludes root export URLs and the standalone renderer page. Deploy the matching frontend and Laravel change together. The backend needs production Node dependencies (`npm ci --omit=dev`) and Chromium installed for the PHP/deploy user (`npx playwright install chromium`; Linux system libraries via `npx playwright install-deps chromium`). Set `DRAWINGS_IMAGE_NODE_BINARY` if PHP needs an absolute Node path, and ensure the browser can reach `FLOW_ORIGIN/flow-render.html` and its assets. Full backend deployment notes are in `automatisch/resources/docs/flow-images.md`.
+Vite, Docker Nginx and Vercel routing are included in this repository. The PWA navigation fallback excludes both export URL forms and the standalone renderer page. Apply the updated Forge location when deploying the matching frontend and Laravel change. The backend needs production Node dependencies (`npm ci --omit=dev`) and Chromium installed for the PHP/deploy user (`npx playwright install chromium`; Linux system libraries via `npx playwright install-deps chromium`). Set `DRAWINGS_IMAGE_NODE_BINARY` if PHP needs an absolute Node path, and ensure the browser can reach `FLOW_ORIGIN/flow-render.html` and its assets. Full backend deployment notes are in `automatisch/resources/docs/flow-images.md`.
 
 Production activation completed in Forge on 2026-11-12. Both example image URLs return HTTP 200 without cookies and decode at 2020x1100; repeated requests preserve the cached bytes and file modification times. The private projects API still returns 401 without authentication. The backend Forge deployment script now runs `PLAYWRIGHT_SKIP_BROWSER_GC=1 npx playwright install chromium` after `npm ci` and before the build/release activation, keeping the browser matched to the installed Playwright version while preserving other installed browsers.

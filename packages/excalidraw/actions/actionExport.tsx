@@ -18,13 +18,12 @@ import { ProjectName } from "../components/ProjectName";
 import { ToolButton } from "../components/ToolButton";
 import { Tooltip } from "../components/Tooltip";
 import { ExportIcon, questionCircle, saveAs } from "../components/icons";
-import { loadFromJSON, saveAsJSON } from "../data";
+import { loadFromJSON, prepareElementsForExport, saveAsJSON } from "../data";
 import { isImageFileHandle } from "../data/blob";
 import { nativeFileSystemSupported } from "../data/filesystem";
 import { resaveAsImageWithScene } from "../data/resave";
 
 import { t } from "../i18n";
-import { getSelectedElements, isSomeElementSelected } from "../scene";
 import { getExportSize } from "../scene/export";
 
 import "../components/ToolIcon.scss";
@@ -65,10 +64,11 @@ export const actionChangeExportScale = register<AppState["exportScale"]>({
   },
   PanelComponent: ({ elements: allElements, appState, updateData }) => {
     const elements = getNonDeletedElements(allElements);
-    const exportSelected = isSomeElementSelected(elements, appState);
-    const exportedElements = exportSelected
-      ? getSelectedElements(elements, appState)
-      : elements;
+    const { exportedElements, exportingFrame } = prepareElementsForExport(
+      elements,
+      appState,
+      true,
+    );
 
     return (
       <>
@@ -77,6 +77,8 @@ export const actionChangeExportScale = register<AppState["exportScale"]>({
             exportedElements,
             DEFAULT_EXPORT_PADDING,
             s,
+            exportingFrame,
+            appState.frameRendering,
           );
 
           const scaleButtonTitle = `${t(

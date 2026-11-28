@@ -11,6 +11,10 @@ import { createHtmlPlugin } from "vite-plugin-html";
 import Sitemap from "vite-plugin-sitemap";
 
 import { woff2BrowserPlugin } from "../scripts/woff2/woff2-vite-plugins";
+
+const flowExportUrl =
+  /^\/(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*|~[0-9a-f]*)\/)?[a-z0-9]+(?:-[a-z0-9]+)*\.(png|svg|md)(?:\?.*)?$/;
+
 export default defineConfig(({ mode }) => {
   // To load .env variables
   const envVars = loadEnv(mode, `../`);
@@ -21,7 +25,7 @@ export default defineConfig(({ mode }) => {
       // don't auto-open a browser in headless/server environments
       open: false,
       proxy: {
-        "^/[a-z0-9]+(?:-[a-z0-9]+)*\\.(png|svg|md)$": {
+        [flowExportUrl.source]: {
           target: envVars.VITE_APP_FLOW_BACKEND_ORIGIN,
           changeOrigin: true,
           rewrite: (url) => `/api/v2/flow-images${url}`,
@@ -189,7 +193,7 @@ export default defineConfig(({ mode }) => {
             /^\/exports\//,
             /^\/api\//,
             /^\/flow-auth\//,
-            /^\/[a-z0-9]+(?:-[a-z0-9]+)*\.(png|svg|md)$/,
+            flowExportUrl,
             /^\/flow-render\.html$/,
           ],
           // don't precache fonts, locales and separate chunks

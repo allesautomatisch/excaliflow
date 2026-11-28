@@ -1,5 +1,8 @@
-import { randomId, SVG_NS } from "@excalidraw/common";
+import { MIME_TYPES, randomId, SVG_NS } from "@excalidraw/common";
 
+import { loadHTMLImageElement } from "@excalidraw/element/image";
+
+import { getDataURL_sync } from "../data/blob";
 import { ROI_CARD_WIDTH } from "../flowchartRoi";
 import { getLanguage, t } from "../i18n";
 import { roiChartData } from "../roiChartData";
@@ -142,4 +145,28 @@ export const renderRoiCardSvg = (
     );
   }
   return group;
+};
+
+// Rasterize the same self-contained card as SVG at the requested pixel density.
+export const drawRoiCardOnCanvas = async (
+  context: CanvasRenderingContext2D,
+  card: Card,
+  x: number,
+  y: number,
+  scale: number,
+  dark: boolean,
+) => {
+  const root = svg("svg", {
+    width: Math.ceil(ROI_CARD_WIDTH * scale),
+    height: Math.ceil(ROI_SVG_HEIGHT * scale),
+    viewBox: `0 0 ${ROI_CARD_WIDTH} ${ROI_SVG_HEIGHT}`,
+  });
+  root.append(renderRoiCardSvg(card, 0, 0, dark));
+  const image = await loadHTMLImageElement(
+    getDataURL_sync(
+      new XMLSerializer().serializeToString(root),
+      MIME_TYPES.svg,
+    ),
+  );
+  context.drawImage(image, x, y, ROI_CARD_WIDTH, ROI_SVG_HEIGHT);
 };

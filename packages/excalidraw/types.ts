@@ -554,6 +554,7 @@ export type LoadDialogDrawing = {
   name: string | null;
   project_id?: string | number | null;
   project_name?: string | null;
+  path?: string | null;
   updated_at: string;
   encryption_key?: string;
 };

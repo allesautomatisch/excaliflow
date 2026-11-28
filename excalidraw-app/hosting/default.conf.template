@@ -30,7 +30,7 @@ server {
         try_files $uri $uri/ /index.html;
     }
 
-    location ~ ^/[a-z0-9]+(-[a-z0-9]+)*\.(png|svg|md)$ {
+    location ~ ^/(([a-z0-9]+(-[a-z0-9]+)*|~[0-9a-f]*)/)?[a-z0-9]+(-[a-z0-9]+)*\.(png|svg|md)$ {
         try_files $uri @flow_image;
     }
 

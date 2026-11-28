@@ -81,6 +81,10 @@
       "destination": "https://allesautomatisch.com/exports/:fileName"
     },
     {
+      "source": "/:project([a-z0-9-]+|~[0-9a-f]*)/:slug([a-z0-9-]+).:format(png|svg|md)",
+      "destination": "https://allesautomatisch.com/api/v2/flow-images/:project/:slug.:format"
+    },
+    {
       "source": "/:slug.png",
       "destination": "https://allesautomatisch.com/api/v2/flow-images/:slug.png"
     },
@@ -91,6 +95,14 @@
     {
       "source": "/:slug.svg",
       "destination": "https://allesautomatisch.com/api/v2/flow-images/:slug.svg"
+    },
+    {
+      "source": "/:project([a-z0-9-]+|~[0-9a-f]*)/:slug([a-z0-9-]+)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/:slug([a-z0-9-]+)",
+      "destination": "/index.html"
     }
   ]
 }

@@ -48,9 +48,7 @@ export async function renderFlowImage(
     });
     return encodeBlob(new Blob([markdown], { type: "text/markdown" }));
   }
-  if (input.format === "svg") {
-    await setLanguage(germanLang);
-  }
+  await setLanguage(germanLang);
   const state = {
     ...restoreAppState(scene.appState, null),
     width: 0,

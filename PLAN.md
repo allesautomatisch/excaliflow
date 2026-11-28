@@ -25,7 +25,7 @@
 ## ROI frames
 
 - German Markdown exports include a frame overview with its assigned steps, including unnamed and empty frames. With ROI enabled, show the same assumptions and comparison as the chart, first-year and recurring costs, savings, and effort and effective savings for each step.
-- SVG exports of a drawing or a selected ROI frame include the visible cost chart and expand to fit it. Saved SVG views use the same renderer with German labels and currency formatting by default.
+- PNG and SVG exports of a drawing or a selected ROI frame include the visible cost chart and expand to fit it. Saved PNG and SVG views use the same renderer with German labels and currency formatting by default.
 - Flowchart nodes display explicitly saved effort in their lower-left corner, with a slash before the interval and hours:minutes for durations over 60 minutes. Show an explicit node savings percentage in parentheses.
 - Drag the ROI chart by its header to place it freely relative to the frame or snap it to matching edges and the 12-unit outside gap. The saved placement also positions the SVG chart.
 - A regular frame can show a 12-month chart comparing cumulative process costs with and without automation. It counts the flowchart nodes assigned to the frame and updates when their membership or effort changes.
@@ -45,7 +45,10 @@
 - Saving and loading preselect the current drawing's project, including `Kein Projekt` for an unassigned drawing.
 - With no flow open, the load dialog preselects `Alles Automatisch` and lists its flows. If the project is unavailable, it falls back to `Kein Projekt`.
 - The load dialog project menu lists `Kein Projekt`, `Alles Automatisch`, `Beispiele`, and `Strategie` in that order (named projects when available). All other projects appear in a `Kunden` submenu, opening to the right on hover with click/touch and keyboard access; on phones it opens below.
+- The load dialog uses smaller margins on phones. Drawing rows show the drawing name and a localized timestamp with day, month, hour, and minute. The project is shown in the picker.
 - The top-left file info displays the current project name or `Kein Projekt`.
+- Drawings with a project use `/<project-slug>/<drawing-slug>` in the editor and for public PNG, SVG, and Markdown exports. Laravel derives the project slug from the current project name when the link is needed.
+- Existing `/<drawing-slug>` links prefer an unassigned drawing and otherwise resolve across projects. Opening an old editor link to an assigned drawing updates the address bar to its project path. A URL with a project segment searches only that project slug.
 
 ## UX Details & Proposals
 

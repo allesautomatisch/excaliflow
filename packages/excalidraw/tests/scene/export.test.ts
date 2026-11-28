@@ -1,3 +1,6 @@
+import { vi } from "vitest";
+
+import * as imageLoader from "@excalidraw/element/image";
 import { exportToCanvas, exportToSvg } from "@excalidraw/utils";
 
 import {
@@ -210,6 +213,53 @@ describe("exporting frames", () => {
   // ---------------------------------------------------------------------------
 
   describe("exportToCanvas", () => {
+    it.each([true, false])(
+      "includes a displaced ROI card in a frame PNG only when visible (%s)",
+      async (roiEnabled) => {
+        const frame = {
+          ...API.createElement({
+            type: "frame",
+            x: 40,
+            y: 20,
+            width: 200,
+            height: 140,
+          }),
+          customData: { roiEnabled, roiPlacement: { x: -490, y: -320 } },
+        };
+        const image = new Image();
+        const loader = vi
+          .spyOn(imageLoader, "loadHTMLImageElement")
+          .mockResolvedValue(image);
+        try {
+          const canvas = await exportToCanvas({
+            elements: [frame],
+            files: null,
+            exportingFrame: frame,
+            getDimensions: (width, height) => ({
+              width: width * 2,
+              height: height * 2,
+              scale: 2,
+            }),
+          });
+          expect([canvas.width, canvas.height]).toEqual(
+            roiEnabled ? [1380, 920] : [400, 280],
+          );
+          expect(loader).toHaveBeenCalledTimes(roiEnabled ? 1 : 0);
+          if (roiEnabled) {
+            expect(canvas.getContext("2d")!.drawImage).toHaveBeenCalledWith(
+              image,
+              0,
+              0,
+              384,
+              188,
+            );
+          }
+        } finally {
+          loader.mockRestore();
+        }
+      },
+    );
+
     it("exporting canvas with a single frame shouldn't crop if not exporting frame directly", async () => {
       const elements = [
         API.createElement({

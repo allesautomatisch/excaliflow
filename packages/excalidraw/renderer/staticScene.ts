@@ -179,6 +179,7 @@ const renderLinkIcon = (
 };
 const _renderStaticScene = ({
   canvas,
+  exportCrop,
   rc,
   elementsMap,
   allElementsMap,
@@ -208,6 +209,19 @@ const _renderStaticScene = ({
     isExporting,
     viewBackgroundColor: appState.viewBackgroundColor,
   });
+
+  // Keep frame contents inside their original viewport when an ROI card expands the image.
+  if (exportCrop) {
+    context.save();
+    context.beginPath();
+    context.rect(
+      exportCrop.x,
+      exportCrop.y,
+      exportCrop.width,
+      exportCrop.height,
+    );
+    context.clip();
+  }
 
   // Apply zoom
   context.scale(appState.zoom.value, appState.zoom.value);
@@ -428,6 +442,9 @@ const _renderStaticScene = ({
       console.error(error);
     }
   });
+  if (exportCrop) {
+    context.restore();
+  }
 };
 
 /** throttled to animation framerate */

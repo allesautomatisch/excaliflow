@@ -29,7 +29,12 @@ const formatDrawingUpdatedAt = (updatedAt: string) => {
   if (Number.isNaN(parsedDate.getTime())) {
     return updatedAt;
   }
-  return parsedDate.toLocaleString();
+  return parsedDate.toLocaleString(undefined, {
+    day: "numeric",
+    month: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 };
 
 export const LoadDialog = ({
@@ -69,20 +74,6 @@ export const LoadDialog = ({
     NO_PROJECT_VALUE;
   const selectedProjectId =
     selectedProjectFilter === NO_PROJECT_VALUE ? null : selectedProjectFilter;
-
-  const getDrawingProjectName = (drawing: LoadDialogDrawing) => {
-    if (drawing.project_id === null || drawing.project_id === undefined) {
-      return "Kein Projekt";
-    }
-
-    const projectId = String(drawing.project_id);
-
-    return (
-      drawing.project_name?.trim() ||
-      projects?.find((project) => project.id === projectId)?.name ||
-      "Unbekanntes Projekt"
-    );
-  };
 
   useEffect(() => {
     if (!getLoadDialogProjects) {
@@ -213,9 +204,6 @@ export const LoadDialog = ({
                     >
                       <span className="LoadDialog__rowName">
                         {drawing.name || t("labels.untitled")}
-                      </span>
-                      <span className="LoadDialog__rowProject">
-                        {getDrawingProjectName(drawing)}
                       </span>
                       <span className="LoadDialog__rowUpdated">
                         {formatDrawingUpdatedAt(drawing.updated_at)}
