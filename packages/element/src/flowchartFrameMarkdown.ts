@@ -4,7 +4,6 @@ import {
   getNodeEffort,
   getNodeTimeSaving,
   getRoiSettings,
-  showsAutomationCosts,
 } from "./flowchartRoi";
 
 import type {
@@ -63,7 +62,7 @@ export const frameMarkdown = ({ frame, title, steps }: MarkdownFrame) => {
       currentYear,
     )} |`,
   );
-  if (showsAutomationCosts(settings)) {
+  if (totals.showAutomation) {
     const ongoing = totals.futureMonthly * 12;
     const firstYear = settings.investment + ongoing;
     lines.push(

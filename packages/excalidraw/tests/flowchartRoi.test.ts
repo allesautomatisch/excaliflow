@@ -32,6 +32,7 @@ it("counts unconfigured nodes with zero effort and sums the configured intervals
   // Configured labor is 300 per month. Both scenarios include the same 45 in fees.
   expect(calculateFrameRoi(elements, defaultRoiSettings)).toEqual({
     nodes: 3,
+    showAutomation: false,
     currentMonthly: 345,
     futureMonthly: 345,
   });
@@ -59,6 +60,7 @@ it("applies each node's saving to labor and inherits negative frame rates for mi
   expect(settings.timeSaving).toBe(-25);
   expect(calculateFrameRoi(elements, settings)).toEqual({
     nodes: 5,
+    showAutomation: true,
     currentMonthly: 350,
     futureMonthly: 350,
   });
@@ -117,13 +119,16 @@ it.each([true, false])(
 it.each([
   { roiEnabled: false, roiSettings: undefined, lines: 0 },
   { roiEnabled: true, roiSettings: undefined, lines: 1 },
+  { roiEnabled: true, roiSettings: undefined, saving: 80, lines: 2 },
+  { roiEnabled: true, roiSettings: undefined, saving: -25, lines: 2 },
+  { roiEnabled: true, roiSettings: undefined, saving: 0, lines: 1 },
   { roiEnabled: true, roiSettings: { investment: 0, timeSaving: 0 }, lines: 1 },
   { roiEnabled: true, roiSettings: { investment: 300 }, lines: 2 },
   { roiEnabled: true, roiSettings: { timeSaving: -25 }, lines: 2 },
   { roiEnabled: true, roiSettings: { timeSaving: 75 }, lines: 2 },
 ])(
   "exports $lines SVG cost lines with ROI enabled = $roiEnabled and settings $roiSettings",
-  async ({ roiEnabled, roiSettings, lines }) => {
+  async ({ roiEnabled, roiSettings, saving, lines }) => {
     const elements = convertToExcalidrawElements(
       [
         {
@@ -133,7 +138,10 @@ it.each([
           y: 180,
           width: 80,
           height: 24,
-          customData: { roiTimeSaving: -80 },
+          customData: {
+            roiTimeSaving: saving,
+            roiEffort: { minutes: 30, extraCost: 0, interval: "run" },
+          },
         },
         {
           type: "frame",

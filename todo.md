@@ -13,7 +13,7 @@ Source of truth: `PLAN.md`. Always update `PLAN.md` first, then reflect changes 
 - [x] Include recurring annual costs in the automation legend in the editor and SVG.
 - [x] Show only the effort heading in the node menu summary.
 - [x] Drag ROI charts by their header, snap to frame edges, and preserve placement through moves, backend reloads, and SVG export.
-- [x] Default ROI setup cost and frame time savings to zero, and hide the automation series when both are zero in the editor and SVG.
+- [x] Default ROI setup cost and frame time savings to zero, and show the automation comparison when either assumption or a frame member’s time-saving percentage is nonzero in the editor and exports.
 - [x] Include visible ROI charts in SVG exports and saved SVG views, including frame-only exports.
 - [x] Show compact effort captions in the lower-left corner of flowchart nodes, switching to hours:minutes above 60 minutes. Show an explicit node savings percentage in parentheses.
 - [x] Add a frame context-menu switch, live node count, and 12-month cost chart.

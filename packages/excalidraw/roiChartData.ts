@@ -1,4 +1,3 @@
-import { showsAutomationCosts } from "./flowchartRoi";
 import { t } from "./i18n";
 
 import type { calculateFrameRoi, RoiSettings } from "./flowchartRoi";
@@ -18,7 +17,7 @@ export const roiChartData = (
       legendSuffix: "",
     },
   ];
-  if (showsAutomationCosts(settings)) {
+  if (totals.showAutomation) {
     series.push({
       name: t("roi.future"),
       color: "#00996e",

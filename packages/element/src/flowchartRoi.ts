@@ -70,6 +70,7 @@ export const calculateFrameRoi = (
   elements: readonly ExcalidrawElement[],
   settings: RoiSettings,
 ) => {
+  let showAutomation = settings.investment !== 0 || settings.timeSaving !== 0;
   let nodes = 0;
   let labor = 0;
   let automatedLabor = 0;
@@ -84,16 +85,15 @@ export const calculateFrameRoi = (
     const frequency = frequencies[effort.interval];
     const nodeLabor = (effort.minutes / 60) * settings.hourlyRate * frequency;
     const timeSaving = getNodeTimeSaving(element) ?? settings.timeSaving;
+    showAutomation ||= timeSaving !== 0;
     labor += nodeLabor;
     automatedLabor += nodeLabor * (1 - timeSaving / 100);
     fees += effort.extraCost * frequency;
   }
   return {
     nodes,
+    showAutomation,
     currentMonthly: labor + fees,
     futureMonthly: automatedLabor + fees,
   };
 };
-
-export const showsAutomationCosts = ({ investment, timeSaving }: RoiSettings) =>
-  investment !== 0 || timeSaving !== 0;

@@ -295,7 +295,12 @@ describe("exportProcessDiagramToMarkdown", () => {
     expect(overview).toMatch(/### Archiv \(0 Schritte\)$/);
     expect(overview).not.toContain("Versand");
     expect(exportText([...elements].reverse())).toBe(md);
-    const zero = exportText([{ ...frame, customData: { roiEnabled: true } }]);
+    const defaultFrame = { ...frame, customData: { roiEnabled: true } };
+    const withStepOverride = exportText([defaultFrame, ...elements.slice(1)]);
+    expect(withStepOverride).toContain(
+      "| Mit Automation | 1.200 € | 1.200 € |",
+    );
+    const zero = exportText([defaultFrame]);
     expect(zero).toContain("| Ist-Zustand | 0 € | 0 € |");
     expect(zero).not.toContain("Mit Automation");
   });
