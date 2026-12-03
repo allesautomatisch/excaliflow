@@ -24,7 +24,11 @@ import { t, useI18n } from "../i18n";
 
 import { getRoiCardPosition, snapRoiCard } from "../roiCardPlacement";
 
-import { roiChartData } from "../roiChartData";
+import {
+  getRoiCardLabel,
+  getRoiChartTitle,
+  roiChartData,
+} from "../roiChartData";
 
 import "./FrameRoi.scss";
 
@@ -402,7 +406,7 @@ const RoiChart = ({
 }) => {
   const [gradientId] = useState(randomId);
   const [month, setMonth] = useState<number | null>(null);
-  const { ceiling, ticks, series } = roiChartData(
+  const { ceiling, ticks, series, formatAmount } = roiChartData(
     totals,
     settings,
     euro,
@@ -414,7 +418,7 @@ const RoiChart = ({
   const top = 12;
   const bottom = 109;
   const x = (m: number) => left + ((right - left) * m) / 12;
-  const y = (cost: number) => bottom - (cost / ceiling) * (bottom - top);
+  const y = (amount: number) => bottom - (amount / ceiling) * (bottom - top);
   return (
     <>
       <div className="roi-legend">
@@ -427,18 +431,20 @@ const RoiChart = ({
       </div>
       <div className="roi-plot">
         <div className="roi-axis-labels">
-          {ticks.map((cost) => (
-            <span key={cost} style={{ top: `${(y(cost) / 136) * 100}%` }}>
-              {euro.format(cost)}
+          {ticks.map((tick) => (
+            <span key={tick} style={{ top: `${(y(tick) / 136) * 100}%` }}>
+              {formatAmount(tick)}
             </span>
           ))}
         </div>
         <svg
           viewBox="0 0 352 136"
           role="img"
-          aria-label={t(
-            metric === "revenue" ? "roi.revenueTitle" : "roi.chart",
-          )}
+          aria-label={
+            metric === "revenue"
+              ? getRoiChartTitle(settings, metric)
+              : getRoiCardLabel(settings, false)
+          }
           onPointerLeave={() => setMonth(null)}
           onPointerMove={(event) => {
             const bounds = event.currentTarget.getBoundingClientRect();
@@ -464,14 +470,14 @@ const RoiChart = ({
               </linearGradient>
             ))}
           </defs>
-          {ticks.map((cost) => (
+          {ticks.map((tick) => (
             <line
-              key={cost}
+              key={tick}
               className="roi-grid"
               x1={left}
               x2={right}
-              y1={y(cost)}
-              y2={y(cost)}
+              y1={y(tick)}
+              y2={y(tick)}
             />
           ))}
           {series.map(({ color, start, monthly }, i) => {
@@ -656,7 +662,7 @@ const FrameRoiCard = ({
   return (
     <section
       ref={section}
-      aria-label={t(totals.hasRevenue ? "roi.costAndRevenue" : "roi.chart")}
+      aria-label={getRoiCardLabel(settings, totals.hasRevenue)}
       className="roi-card roi-controls"
       onKeyDown={(event) => event.stopPropagation()}
       style={{
@@ -690,7 +696,7 @@ const FrameRoiCard = ({
         onLostPointerCapture={cancelDrag}
         onPointerCancel={cancelDrag}
       >
-        <strong>{t("roi.title")}</strong>
+        <strong>{getRoiChartTitle(settings, "cost")}</strong>
         <span>
           {t(totals.nodes === 1 ? "roi.oneStep" : "roi.steps", {
             count: totals.nodes,
@@ -721,6 +727,29 @@ const FrameRoiCard = ({
       {!appState.viewModeEnabled && !frame.locked && (
         <details>
           <summary>{t("roi.settings")}</summary>
+          <div className="roi-unit">
+            <span>{t("roi.costUnit")}</span>
+            <div
+              className="roi-unit-options"
+              role="group"
+              aria-label={t("roi.costUnit")}
+            >
+              {(["euro", "hours"] as const).map((costUnit) => (
+                <button
+                  key={costUnit}
+                  type="button"
+                  aria-pressed={settings.costUnit === costUnit}
+                  onClick={() => {
+                    if (settings.costUnit !== costUnit) {
+                      onChange(frame, { ...settings, costUnit });
+                    }
+                  }}
+                >
+                  {costUnit === "euro" ? "€" : t("roi.hours")}
+                </button>
+              ))}
+            </div>
+          </div>
           {settingsFields.map((key) => (
             <label key={key}>
               {t(`roi.${key}`)}

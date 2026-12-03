@@ -21,6 +21,8 @@ it("switches the automation legend between recurring annual cost and the hovered
     showAutomation: true,
     currentMonthly: 5950,
     futureMonthly: 2860,
+    currentMonthlyHours: 0,
+    futureMonthlyHours: 0,
   };
   const euro = new Intl.NumberFormat("en", {
     style: "currency",
@@ -78,6 +80,8 @@ it("counts unconfigured nodes with zero effort and sums the configured intervals
     showAutomation: false,
     currentMonthly: 345,
     futureMonthly: 345,
+    currentMonthlyHours: 5,
+    futureMonthlyHours: 5,
   });
 });
 
@@ -101,6 +105,7 @@ it("applies each node's saving to labor and inherits negative frame rates for mi
   ])[0];
   const settings = getRoiSettings(frame);
   expect(settings.timeSaving).toBe(-25);
+  expect(settings.costUnit).toBe("euro");
   expect(calculateFrameRoi(elements, settings)).toEqual({
     hasRevenue: false,
     currentRevenue: 0,
@@ -109,6 +114,8 @@ it("applies each node's saving to labor and inherits negative frame rates for mi
     showAutomation: true,
     currentMonthly: 350,
     futureMonthly: 350,
+    currentMonthlyHours: 5,
+    futureMonthlyHours: 5,
   });
   expect(
     calculateFrameRoi(elements, { ...settings, timeSaving: 50 }).futureMonthly,
@@ -126,6 +133,7 @@ it.each([true, false])(
       workdays: 17,
       investment: 400,
       timeSaving: -10,
+      costUnit: "hours",
     };
     const roiEffort = { minutes: 15, extraCost: 2, interval: "day" };
     const roiRevenue = {
@@ -158,11 +166,13 @@ it.each([true, false])(
       repairBindings: true,
       deleteInvisibleElements: true,
     });
-    expect(restored.find((el) => el.id === "frame")?.customData).toEqual({
+    const restoredFrame = restored.find((el) => el.id === "frame")!;
+    expect(restoredFrame.customData).toEqual({
       roiEnabled,
       roiSettings,
       roiPlacement,
     });
+    expect(getRoiSettings(restoredFrame).costUnit).toBe("hours");
     expect(restored.find((el) => el.id === "step")).toMatchObject({
       frameId: "frame",
       customData: { roiEffort, roiRevenue, roiTimeSaving: 0 },
@@ -384,7 +394,12 @@ it("scales revenue, per-run labor and fees by scenario volume, and keeps day/mon
         children: ["sales", "daily", "fixed"],
         customData: {
           roiEnabled: true,
-          roiSettings: { runs: 100, automationRuns: 120, investment: 500 },
+          roiSettings: {
+            runs: 100,
+            automationRuns: 120,
+            investment: 500,
+            costUnit: "hours",
+          },
         },
       },
     ],
@@ -396,6 +411,8 @@ it("scales revenue, per-run labor and fees by scenario volume, and keeps day/mon
   expect(totals).toMatchObject({
     currentMonthly: 860,
     futureMonthly: 660,
+    currentMonthlyHours: 10,
+    futureMonthlyHours: 6,
     currentRevenue: 2000,
     futureRevenue: 3600,
     hasRevenue: true,
@@ -419,8 +436,11 @@ it("scales revenue, per-run labor and fees by scenario volume, and keeps day/mon
   );
   const card = svg.querySelector("g[aria-label]")!;
   expect(card.querySelectorAll("path[fill='none']")).toHaveLength(4);
+  expect(card.textContent).toContain("Work time over 12 months");
+  expect(card.textContent).toContain("With automation 72 hr");
   expect(card.textContent).toContain("Revenue over 12 months");
   expect(card.textContent).toContain("With automation €43,200");
+  expect(card.textContent).toContain("With automation €34,780");
   expect(Number(svg.getAttribute("height"))).toBeGreaterThanOrEqual(
     Number(card.querySelector("rect")!.getAttribute("height")),
   );

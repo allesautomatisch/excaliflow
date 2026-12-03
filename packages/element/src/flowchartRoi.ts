@@ -27,10 +27,12 @@ const numericSettings = {
 
 export type RoiSettings = typeof numericSettings & {
   automationRuns: number | null;
+  costUnit: "euro" | "hours";
 };
 export const defaultRoiSettings: RoiSettings = {
   ...numericSettings,
   automationRuns: null,
+  costUnit: "euro",
 };
 
 export type NodeRevenue = {
@@ -131,6 +133,9 @@ export const getRoiSettings = (frame: ExcalidrawElement): RoiSettings => {
   settings.automationRuns = validNumber(stored?.automationRuns)
     ? stored.automationRuns
     : null;
+  if (stored?.costUnit === "hours") {
+    settings.costUnit = "hours";
+  }
   return settings;
 };
 
@@ -146,6 +151,8 @@ export const calculateFrameRoi = (
   let nodes = 0;
   let currentMonthly = 0;
   let futureMonthly = 0;
+  let currentMonthlyHours = 0;
+  let futureMonthlyHours = 0;
   let currentRevenue = 0;
   let futureRevenue = 0;
   let hasRevenue = false;
@@ -159,12 +166,16 @@ export const calculateFrameRoi = (
     const effort = getNodeEffort(element) ?? defaultEffort;
     const frequency = frequencies[effort.interval];
     const futureFrequency = automatedFrequencies[effort.interval];
-    const labor = (effort.minutes / 60) * settings.hourlyRate;
     const saving = getNodeTimeSaving(element) ?? settings.timeSaving;
+    const hours = effort.minutes / 60;
+    const futureHours = hours * (1 - saving / 100);
     showAutomation ||= saving !== 0;
-    currentMonthly += frequency * (labor + effort.extraCost);
+    currentMonthlyHours += frequency * hours;
+    futureMonthlyHours += futureFrequency * futureHours;
+    currentMonthly +=
+      frequency * (hours * settings.hourlyRate + effort.extraCost);
     futureMonthly +=
-      futureFrequency * (labor * (1 - saving / 100) + effort.extraCost);
+      futureFrequency * (futureHours * settings.hourlyRate + effort.extraCost);
 
     const revenue = getNodeRevenue(element);
     if (revenue) {
@@ -181,6 +192,8 @@ export const calculateFrameRoi = (
     showAutomation: showAutomation || hasRevenue,
     currentMonthly,
     futureMonthly,
+    currentMonthlyHours,
+    futureMonthlyHours,
     hasRevenue,
     currentRevenue,
     futureRevenue,

@@ -24,6 +24,7 @@
 
 ## ROI frames
 
+- The frame assumptions switch the first graph between cumulative costs in euros and cumulative working hours. Save the choice per frame and use it in the editor and PNG/SVG exports. Default to euros for existing drawings. Hours reflect the steps' time, intervals, scenario volume and savings. Revenue and the net result use euros.
 - Revenue can be per run (price multiplied by conversion) or a fixed amount per workday or month. Node captions show expected current revenue with its interval, and frame captions total it by interval. Existing revenue entries default to per run.
 - Steps may earn revenue per conversion with separate price and conversion assumptions for automation. Blank automation inputs inherit current values. Optional automated monthly volume scales revenue and per-run costs. Show the revenue chart below costs and first-year net results in the editor and image exports. Include both scenarios and assumptions in Markdown.
 - Regular frames display the number of steps with positive effort and their time and fees grouped by original interval in the lower-left corner, independently of ROI chart visibility.

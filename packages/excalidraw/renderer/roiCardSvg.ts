@@ -5,7 +5,11 @@ import { loadHTMLImageElement } from "@excalidraw/element/image";
 import { getDataURL_sync } from "../data/blob";
 import { getAnnualResult, ROI_CARD_WIDTH } from "../flowchartRoi";
 import { getLanguage, t } from "../i18n";
-import { roiChartData } from "../roiChartData";
+import {
+  getRoiCardLabel,
+  getRoiChartTitle,
+  roiChartData,
+} from "../roiChartData";
 
 import type { ChartMetric } from "../roiChartData";
 import type { getRoiCards } from "../flowchartRoi";
@@ -45,7 +49,7 @@ export const renderRoiCardSvg = (
     maximumFractionDigits: 0,
   });
 
-  const cardLabel = t(totals.hasRevenue ? "roi.costAndRevenue" : "roi.chart");
+  const cardLabel = getRoiCardLabel(settings, totals.hasRevenue);
   const gridColor = dark ? "#52525b" : "#dedee4";
   const group = svg("g", {
     transform: `translate(${x} ${y})`,
@@ -97,7 +101,7 @@ const renderChart = (
   gridColor: string,
 ) => {
   const { totals, settings } = card;
-  const { ceiling, ticks, series } = roiChartData(
+  const { ceiling, ticks, series, formatAmount } = roiChartData(
     totals,
     settings,
     euro,
@@ -111,7 +115,7 @@ const renderChart = (
     svg(
       "text",
       { x: inset, y: 23, "font-size": 13, "font-weight": "bold" },
-      t(metric === "cost" ? "roi.title" : "roi.revenueTitle"),
+      getRoiChartTitle(settings, metric),
     ),
   );
   if (metric === "cost") {
@@ -130,21 +134,21 @@ const renderChart = (
   const left =
     inset +
     Math.max(
-      ...ticks.map((tick) => measure.measureText(euro.format(tick)).width),
+      ...ticks.map((tick) => measure.measureText(formatAmount(tick)).width),
     ) +
     6;
   const bottom = 158;
-  const costY = (cost: number) => bottom - (cost / ceiling) * 88;
+  const amountY = (amount: number) => bottom - (amount / ceiling) * 88;
   const defs = svg("defs", {});
   group.append(defs);
   for (const tick of ticks) {
-    const y = costY(tick);
+    const y = amountY(tick);
     group.append(
       svg("line", { x1: left, y1: y, x2: right, y2: y, stroke: gridColor }),
       svg(
         "text",
         { x: inset, y, "dominant-baseline": "middle", "font-size": 10 },
-        euro.format(tick),
+        formatAmount(tick),
       ),
     );
   }
@@ -167,7 +171,7 @@ const renderChart = (
       svg("stop", { offset: 1, "stop-color": color, "stop-opacity": 0.015 }),
     );
     defs.append(gradient);
-    const line = `M${left} ${costY(start)} L${right} ${costY(end)}`;
+    const line = `M${left} ${amountY(start)} L${right} ${amountY(end)}`;
     group.append(
       svg("path", {
         d: `${line} V${bottom} H${left} Z`,

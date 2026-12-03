@@ -96,6 +96,7 @@
     background: var(--island-bg-color);
     box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
     header,
+    .roi-unit,
     label {
       display: flex;
       align-items: center;
@@ -186,8 +187,13 @@
     details {
       border-top: 1px solid var(--default-border-color);
     }
-    label {
+    label,
+    .roi-unit {
       margin: 4px 0;
+    }
+    .roi-unit-options {
+      display: flex;
+      gap: 4px;
     }
   }
 }

@@ -4,6 +4,21 @@ import type { calculateFrameRoi, RoiSettings } from "./flowchartRoi";
 
 export type ChartMetric = "cost" | "revenue";
 
+export const getRoiCardLabel = (settings: RoiSettings, hasRevenue: boolean) =>
+  settings.costUnit === "hours"
+    ? t(hasRevenue ? "roi.hoursAndRevenue" : "roi.hoursChart")
+    : t(hasRevenue ? "roi.costAndRevenue" : "roi.chart");
+
+export const getRoiChartTitle = (
+  settings: RoiSettings,
+  metric: ChartMetric,
+) => {
+  if (metric === "revenue") {
+    return t("roi.revenueTitle");
+  }
+  return t(settings.costUnit === "hours" ? "roi.hoursTitle" : "roi.title");
+};
+
 export const roiChartData = (
   totals: ReturnType<typeof calculateFrameRoi>,
   settings: RoiSettings,
@@ -12,37 +27,53 @@ export const roiChartData = (
   metric: ChartMetric = "cost",
 ) => {
   const isRevenue = metric === "revenue";
-  const currentMonthly = isRevenue
-    ? totals.currentRevenue
-    : totals.currentMonthly;
-  const futureMonthly = isRevenue ? totals.futureRevenue : totals.futureMonthly;
-  const start = isRevenue ? 0 : settings.investment;
+  const isHours = !isRevenue && settings.costUnit === "hours";
+  let currentMonthly = totals.currentMonthly;
+  let futureMonthly = totals.futureMonthly;
+  if (isRevenue) {
+    currentMonthly = totals.currentRevenue;
+    futureMonthly = totals.futureRevenue;
+  } else if (isHours) {
+    currentMonthly = totals.currentMonthlyHours;
+    futureMonthly = totals.futureMonthlyHours;
+  }
+  const formatAmount = isHours
+    ? new Intl.NumberFormat(euro.resolvedOptions().locale, {
+        style: "unit",
+        unit: "hour",
+        unitDisplay: "short",
+        maximumFractionDigits: 2,
+      }).format
+    : euro.format;
+  const start = isRevenue || isHours ? 0 : settings.investment;
   const shownMonth = month ?? 12;
-  const currentAmount = Math.round(currentMonthly * shownMonth);
+  const legendValue = (value: number) => (isHours ? value : Math.round(value));
+  const currentAmount = legendValue(currentMonthly * shownMonth);
   const series = [
     {
       name: t("roi.current"),
       color: "#f52c65",
       start: 0,
       monthly: currentMonthly,
-      legendAmount: euro.format(currentAmount),
+      legendAmount: formatAmount(currentAmount),
       legendSuffix: "",
     },
   ];
   if (totals.showAutomation) {
-    const automationAmount = Math.round(start + futureMonthly * shownMonth);
-    const recurringAmount = Math.round(futureMonthly * 12);
+    const automationAmount = legendValue(start + futureMonthly * shownMonth);
+    const recurringAmount = legendValue(futureMonthly * 12);
     let legendSuffix = "";
     if (month !== null) {
       const difference = automationAmount - currentAmount;
-      const higherLabel = isRevenue ? "roi.amountMore" : "roi.additionalCost";
+      const higherLabel =
+        isRevenue || isHours ? "roi.amountMore" : "roi.additionalCost";
       const lowerLabel = isRevenue ? "roi.amountLess" : "roi.amountSaved";
       legendSuffix = t(difference > 0 ? higherLabel : lowerLabel, {
-        amount: euro.format(Math.abs(difference)),
+        amount: formatAmount(Math.abs(difference)),
       });
     } else if (automationAmount !== recurringAmount) {
       legendSuffix = t("roi.annualCost", {
-        amount: euro.format(recurringAmount),
+        amount: formatAmount(recurringAmount),
       });
     }
     series.push({
@@ -50,7 +81,7 @@ export const roiChartData = (
       color: "#00996e",
       start,
       monthly: futureMonthly,
-      legendAmount: euro.format(automationAmount),
+      legendAmount: formatAmount(automationAmount),
       legendSuffix,
     });
   }
@@ -61,5 +92,5 @@ export const roiChartData = (
   const magnitude = 10 ** Math.floor(Math.log10(peak));
   const ceiling = (Math.ceil((peak / magnitude) * 2) / 2) * magnitude;
   const ticks = [1, 0.75, 0.5, 0.25, 0].map((fraction) => ceiling * fraction);
-  return { ceiling, ticks, series };
+  return { ceiling, ticks, series, formatAmount };
 };
